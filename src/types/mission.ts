@@ -51,6 +51,10 @@ export enum CancelReason {
   CHARGE_CAR_NOT_STILL = 212, // 伸桿前車沒停穩
   CHARGE_CAR_LOCK_NOT_CONFIRMED = 213, // 車端 amr-core 沒確認充電鎖
   CHARGE_START_REFUSED = 214, // 其他原因不伸桿
+  // 取代 203, 203 只剩舊紀錄
+  CHARGE_BAR_NOT_OUT = 215, // 桿一直沒伸出
+  CHARGE_BAR_RETRACTED = 216, // 充電中桿收回, 還沒充飽
+  CHARGE_BAR_UNKNOWN = 217, // 桿狀態無法判讀
 
   USER_ABORT = 210, // 使用者手動中止
   WCS_ABORT = 211, // 第三方刪除任務
