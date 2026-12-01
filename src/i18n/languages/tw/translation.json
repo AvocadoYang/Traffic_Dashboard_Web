@@ -3536,6 +3536,42 @@
     "restore_failed": "還原失敗"
   },
   "diagnostic_bundle": {
+    "mode_quick": "快速下載 (建議): 全部收",
+    "mode_custom": "自選內容",
+    "presets": "依問題快速勾選",
+    "select_all": "全選",
+    "select_none": "全部取消",
+    "logs": "Log",
+    "records": "資料紀錄",
+    "always_included": "版本、主機與健康狀況、遮掉密碼的設定、車輛清單一律會收。不確定要勾什麼時請用快速下載。",
+    "nothing_picked": "請至少勾一項",
+    "estimate": "Log 預估大小 (壓縮前): {{size}} / 上限 {{limit}}",
+    "over_limit": "下面的 log 超過大小上限, 收不完整",
+    "file_truncated": "{{file}} ({{size}}): 只收最後 {{kept}}",
+    "file_skipped": "{{file}} ({{size}}): 不會收",
+    "estimate_failed": "讀不到大小預估, 仍然可以下載",
+    "estimate_failed_custom": "讀不到大小預估。如果主機的後端還沒更新, 自選不會生效, 下載到的會是全部內容",
+    "preset": {
+      "charge": "充電問題",
+      "vehicle": "車輛問題",
+      "mission": "任務派送",
+      "peripheral": "周邊 / 電梯"
+    },
+    "log_category": {
+      "charge_station": "充電站",
+      "vehicle": "各車輛與車端",
+      "mission": "任務管理",
+      "peripheral": "周邊設備 / 電梯",
+      "system": "系統主紀錄",
+      "incident": "急停與軌跡",
+      "other": "通訊與其他"
+    },
+    "db_category": {
+      "missions": "任務",
+      "alarms": "異常 / 警告 / 系統告警",
+      "connection": "斷線與上線紀錄",
+      "settings": "設定變更"
+    },
     "title": "診斷包",
     "hint": "把這台主機最近一段時間的 log、任務、告警、斷線和設定變更紀錄、版本與健康狀況打包成一個 zip,現場有問題時下載給 FAE 即可。設定檔裡的密碼和金鑰會遮掉;log 本身不會處理,請不要把診斷包公開。",
     "range": "資料範圍",
