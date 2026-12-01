@@ -1,8 +1,7 @@
-import { FC, useState } from "react";
-import { Select, message } from "antd";
+import { FC, useSyncExternalStore } from "react";
+import { Select } from "antd";
 import { DownloadOutlined, MedicineBoxOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import client from "@/api/axiosClient";
 import {
   Section,
   SectionTitle,
@@ -12,18 +11,12 @@ import {
   Field,
   FieldLabel,
 } from "@/pages/SettingV3/ui/primitives";
-
-
-/** 錯誤回應因為 responseType 是 blob 會變成 Blob, 要先讀出文字才看得到後端的訊息 */
-const errorMessageOf = async (e: any): Promise<string | undefined> => {
-  const data = e?.response?.data;
-  try {
-    if (data instanceof Blob) return JSON.parse(await data.text())?.message;
-    return data?.message;
-  } catch {
-    return undefined;
-  }
-};
+import {
+  downloadDiagnosticBundle,
+  getSnapshot,
+  setHours,
+  subscribe,
+} from "./diagnosticBundleDownload";
 
 /**
  * 診斷包: 後端把 log、任務、告警、斷線、設定變更紀錄、版本與健康狀況打包成 zip。
@@ -31,42 +24,10 @@ const errorMessageOf = async (e: any): Promise<string | undefined> => {
  */
 const DiagnosticBundleSection: FC = () => {
   const { t } = useTranslation();
-  const [messageApi, contextHolder] = message.useMessage();
-  const [hours, setHours] = useState(24);
-  const [busy, setBusy] = useState(false);
-
-  const download = async () => {
-    setBusy(true);
-    const hide = messageApi.loading(t("diagnostic_bundle.preparing"), 0);
-    try {
-      const res = await client.post(
-        "api/setting/diagnostic-bundle",
-        { hours },
-        // 打包大的 log 可能超過預設逾時
-        { responseType: "blob", timeout: 0 },
-      );
-      const disposition: string = res.headers["content-disposition"] ?? "";
-      const name =
-        /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "diagnostic.zip";
-      const url = URL.createObjectURL(res.data as Blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name;
-      link.click();
-      URL.revokeObjectURL(url);
-      void messageApi.success(t("diagnostic_bundle.done"));
-    } catch (e) {
-      const text = await errorMessageOf(e);
-      void messageApi.error(text || t("diagnostic_bundle.failed"));
-    } finally {
-      hide();
-      setBusy(false);
-    }
-  };
+  const { busy, hours } = useSyncExternalStore(subscribe, getSnapshot);
 
   return (
     <Section data-testid="diagnostic-bundle-section">
-      {contextHolder}
       <SectionTitle>
         <MedicineBoxOutlined />
         {t("diagnostic_bundle.title")}
@@ -93,7 +54,7 @@ const DiagnosticBundleSection: FC = () => {
 
       <Toolbar>
         <SolidButton
-          onClick={() => void download()}
+          onClick={() => void downloadDiagnosticBundle()}
           disabled={busy}
           data-testid="diagnostic-download"
         >
