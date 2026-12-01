@@ -51,6 +51,18 @@ const missionSchema = object({
       batteryRateWhenStarted: number().required(),
       totalDistanceTraveled: number().required(),
       cancel_reason: number().optional().nullable(),
+      dispatch_reason: number().nullable().default(null),
+      dispatch_detail: object({
+        summary: string(),
+        facts: array(
+          object({
+            label: string().required(),
+            value: string().default(""),
+          }).required(),
+        ),
+      })
+        .nullable()
+        .default(null),
       info: string().nullable(),
       message: string().nullable(),
       // 這個任務搬過幾筆貨 / 有幾次人工介入 (直接下一動)
@@ -84,6 +96,7 @@ export type MissionHistoryFilter = {
   sendBy?: number[];
   priority?: number[];
   cancelReason?: number[];
+  dispatchReason?: number[];
   flags?: string[];
 };
 
@@ -109,6 +122,7 @@ export const missionFilterParams = (f: MissionHistoryFilter) => ({
   sendBy: csv(f.sendBy),
   priority: csv(f.priority),
   cancelReason: csv(f.cancelReason),
+  dispatchReason: csv(f.dispatchReason),
   flags: csv(f.flags),
 });
 

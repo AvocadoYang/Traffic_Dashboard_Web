@@ -52,6 +52,12 @@ import { darkMode } from "@/utils/gloable";
 import { useAtomValue } from "jotai";
 import { useRejectMission } from "@/sockets/useRejectMission";
 import { CancelReason, MissionStatus } from "@/types/mission";
+import I18nDispatchReason, {
+  dispatchReasonKeyMap,
+} from "@/i18n/I18nDispatchReason";
+import DispatchReasonDetail, {
+  DispatchDetail,
+} from "@/components/MissionDetail/DispatchReasonDetail";
 import I18nCancelReason, { reasonKeyMap } from "@/i18n/I18nCancelReason";
 import MissionCargoEvents from "@/components/MissionDetail/MissionCargoEvents";
 import MissionManualActions from "@/components/MissionDetail/MissionManualActions";
@@ -94,6 +100,8 @@ interface Mission {
   batteryRateWhenStarted: number;
   totalDistanceTraveled: number;
   cancel_reason: CancelReason;
+  dispatch_reason?: number | null;
+  dispatch_detail?: DispatchDetail;
   info?: any;
   message?: string;
   full_name?: string[];
@@ -1055,6 +1063,13 @@ const MissionHistory: FC<{
             {amrId || "—"}
           </PrimaryText>
           <MutedText>{sendByLabel(record.send_by)}</MutedText>
+          {record.dispatch_reason ? (
+            <Tooltip title={record.dispatch_detail?.summary}>
+              <MutedText>
+                <I18nDispatchReason reason={record.dispatch_reason} />
+              </MutedText>
+            </Tooltip>
+          ) : null}
           {canReplay && missionReplayLink(record) && (
             <a href={missionReplayLink(record)!} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12 }}>
               {t("fleet_replay.open_from_mission")}
@@ -1296,6 +1311,14 @@ const MissionHistory: FC<{
         <DetailSection $wide>
           <h5>{t("cargo_history.cargo_events")}</h5>
           <MissionCargoEvents missionId={record.id} onLocate={closeHistory} />
+        </DetailSection>
+
+        <DetailSection $wide>
+          <h5>{t("dispatch_reason.title")}</h5>
+          <DispatchReasonDetail
+            reason={record.dispatch_reason}
+            detail={record.dispatch_detail}
+          />
         </DetailSection>
 
         <DetailSection>
@@ -1607,6 +1630,14 @@ const MissionHistory: FC<{
                 PRIORITY_LABEL_KEY.map((key, value) => ({
                   value,
                   label: t(key),
+                })),
+              )}
+              {filterSelect(
+                "dispatchReason",
+                t("dispatch_reason.title"),
+                Object.entries(dispatchReasonKeyMap).map(([value, key]) => ({
+                  value: Number(value),
+                  label: t(`dispatch_reason.${key}`),
                 })),
               )}
               {filterSelect(
