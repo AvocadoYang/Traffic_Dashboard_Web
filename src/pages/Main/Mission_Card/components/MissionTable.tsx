@@ -40,6 +40,7 @@ import MissionRejectHint, {
 } from "@/components/MissionRejectHint";
 import { MissionStatus } from "@/types/mission";
 import I18nCancelReason from "@/i18n/I18nCancelReason";
+import DispatchReasonButton from "@/components/MissionDetail/DispatchReasonButton";
 import { themeAtom } from "@/theme";
 
 const MISSION_SORT = [
@@ -507,6 +508,10 @@ const MissionTable = () => {
                   : fullName?.join(" - ") || "-"}
               </TaskTitle>
               <SubTitle $isDark={isDark}>{record.sub_name}</SubTitle>
+              <DispatchReasonButton
+                missionId={record.missionId}
+                reason={record.dispatchReason}
+              />
             </TaskInfo>
           );
         }
