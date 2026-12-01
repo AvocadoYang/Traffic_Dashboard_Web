@@ -2924,6 +2924,10 @@
     "name_required": "name is required!"
   },
   "elevator": {
+    "workflow_label": "Elevator process",
+    "workflow_idle": "Idle",
+    "workflow_scanning": "Elevator: reading barcode",
+    "workflow_waiting_identify": "Elevator: waiting for forklift ID",
     "fork_height": "Fork height",
     "name": "Name",
     "description": "Description",

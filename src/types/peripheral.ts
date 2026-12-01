@@ -74,7 +74,12 @@ export enum Peripheral_Error {
   CONVEYOR_ALREADY_HAS_CARGO = 101,
 }
 
+/** MLO01 的條碼流程階段: 讀碼中 / 讀完了, 等任務跟叉車辨識完 */
+export type Elevator_Workflow_Stage = "SCANNING" | "WAITING_IDENTIFY";
+
 export type Elevator_Info = {
+  /** 只有 12001 會帶; 舊版後端沒有這個欄位 */
+  elevatorWorkflow?: Elevator_Workflow_Stage | null;
   locationId: string;
   booker: boolean;
   occupier: string | null;

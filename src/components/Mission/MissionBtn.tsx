@@ -59,9 +59,7 @@ const MissionBtn = () => {
     mutationFn: () => {
       return client.post("api/corning/trigger-elevator-mission");
     },
-    onSuccess: () => {
-      void messageApi.success(t("utils.success"));
-    },
+    // 觸發結果 (成功 / 被擋的原因) 由後端的 system alarm 通知; 這裡只處理沒有告警的錯誤
     onError: (e: ErrorResponse) => errorHandler(e, messageApi),
   });
 

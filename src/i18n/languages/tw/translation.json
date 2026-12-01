@@ -2925,6 +2925,10 @@
     "name_required": "請輸入名稱"
   },
   "elevator": {
+    "workflow_label": "電梯流程",
+    "workflow_idle": "未進行",
+    "workflow_scanning": "電梯流程中 · 讀取條碼",
+    "workflow_waiting_identify": "電梯流程中 · 等待叉車辨識",
     "fork_height": "枒杈高度",
     "name": "名稱",
     "description": "說明",

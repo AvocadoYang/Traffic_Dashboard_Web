@@ -5,6 +5,7 @@ import { rosCoord2DisplayCoord } from "@/utils/utils";
 import { FC } from "react";
 import styled from "styled-components";
 import Elevator from "./Elevator";
+import { WorkflowLabel, WorkflowRipple } from "./WorkflowMarker";
 
 const PointDiv = styled.div.attrs<{
   left: number;
@@ -98,6 +99,7 @@ const AllElevator: FC = () => {
           const isBook = eleSocket[loc.locationId]?.booker;
           const isManual = eleSocket[loc.locationId]?.isManualMode;
           const isRunning = eleSocket[loc.locationId]?.isRunning;
+          const workflow = eleSocket[loc.locationId]?.elevatorWorkflow;
           return (
             <div
               draggable={false}
@@ -129,8 +131,18 @@ const AllElevator: FC = () => {
                     customName={customName}
                     isManual={isManual}
                     isRunning={isRunning}
+                    workflow={workflow}
                   />
+                  {workflow ? <WorkflowRipple /> : null}
                 </ContainerElevator>
+                {workflow ? (
+                  // 圖示是 24px,中心在 (translate + 12),標籤貼在它上緣
+                  <WorkflowLabel
+                    stage={workflow}
+                    left={(translateX || 0) + 12}
+                    top={(translateY || 0) + 12 - 12 * (LocScale || 1) - 6}
+                  />
+                ) : null}
               </WrapperStation>
             </div>
           );

@@ -1,5 +1,7 @@
 import client from "@/api/axiosClient";
 import { CargoPanelTarget } from "@/components/CargoPanel/state";
+import { Elevator_Workflow_Stage } from "@/types/peripheral";
+import { workflowStageKey } from "./WorkflowMarker";
 import {
   QuickMissionLoad,
   QuickMissionOffload,
@@ -121,6 +123,7 @@ const Elevator: FC<{
   isManual: boolean;
   isRunning: boolean;
   hasCargoSignal: boolean;
+  workflow?: Elevator_Workflow_Stage | null;
 }> = ({
   locationId,
   hasCargo,
@@ -130,6 +133,7 @@ const Elevator: FC<{
   customName,
   isManual,
   isRunning,
+  workflow,
 }) => {
   const { t } = useTranslation();
   const [selectMode, setQuickSettingMode] = useAtom(QuickMissionSettingMode);
@@ -223,6 +227,19 @@ const Elevator: FC<{
                 {hasCargoSignal ? "Loaded" : "Empty"}
               </span>
             </StatusItem>
+            {locationId === "12001" && workflow !== undefined && (
+              <StatusItem>
+                <span className="label">{t("elevator.workflow_label")}:</span>
+                <span
+                  className="value"
+                  style={{ color: workflow ? "#fa8c16" : "#8c8c8c" }}
+                >
+                  {workflow
+                    ? t(workflowStageKey[workflow])
+                    : t("elevator.workflow_idle")}
+                </span>
+              </StatusItem>
+            )}
             <PopoverActions vertical gap={8}>
               <Button type="primary" block onClick={handleEditCargo}>
                 {t("cargo_panel.edit_title")}
