@@ -1477,6 +1477,15 @@
       "yaw_desc": "如果在dynamic_mission中的有自轉的子任務角度設定為'自動（快速任務架方向）'就會使用到該角度",
       "prepare_point_desc": "dynamic_mission時, 有指定'自動(預設預派點)'時, 會帶入此地點ID"
     },
+    "reset_storage": {
+      "button": "復歸儲位",
+      "confirm_title": "確定要復歸儲位 {{name}}？",
+      "confirm_desc": "會清掉這一層的貨物、預約與佔用，恢復成可用狀態，無法復原；貨架鎖定設定不變。請先確認現場這一格沒有貨。",
+      "success": "儲位已復歸",
+      "used_by_mission": "任務 {{missions}} 還在使用這個儲位，請先取消任務",
+      "amr_on_it": "{{amr}} 停在這個儲位上，請先把車移開",
+      "booked_by": "目前被 {{booker}} 預約"
+    },
     "layer_form": {
       "layers": "個別樓層設定",
       "enter_level_name": "輸入庫格名稱",
