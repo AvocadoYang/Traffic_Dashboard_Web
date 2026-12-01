@@ -3506,6 +3506,8 @@
     "download": "下載診斷包",
     "preparing": "正在打包,log 多的話需要一點時間…",
     "done": "診斷包已下載",
+    "collecting": "查詢資料庫中…",
+    "packing": "打包 log 中",
     "busy": "診斷包正在製作中,請稍後再試",
     "failed": "診斷包製作失敗"
   },

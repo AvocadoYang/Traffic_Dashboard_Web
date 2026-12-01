@@ -17,6 +17,7 @@ import {
   setHours,
   subscribe,
 } from "./diagnosticBundleDownload";
+import DiagnosticBundleProgress from "./DiagnosticBundleProgress";
 
 /**
  * 診斷包: 後端把 log、任務、告警、斷線、設定變更紀錄、版本與健康狀況打包成 zip。
@@ -24,7 +25,7 @@ import {
  */
 const DiagnosticBundleSection: FC = () => {
   const { t } = useTranslation();
-  const { busy, hours } = useSyncExternalStore(subscribe, getSnapshot);
+  const { busy, hours, progress } = useSyncExternalStore(subscribe, getSnapshot);
 
   return (
     <Section data-testid="diagnostic-bundle-section">
@@ -62,6 +63,8 @@ const DiagnosticBundleSection: FC = () => {
           {t("diagnostic_bundle.download")}
         </SolidButton>
       </Toolbar>
+
+      {busy && <DiagnosticBundleProgress progress={progress} />}
     </Section>
   );
 };

@@ -3505,6 +3505,8 @@
     "download": "Download diagnostic bundle",
     "preparing": "Packing, this can take a while when there are many logs…",
     "done": "Diagnostic bundle downloaded",
+    "collecting": "Reading the database…",
+    "packing": "Packing logs",
     "busy": "A bundle is already being made, please try again shortly",
     "failed": "Could not make the diagnostic bundle"
   },
