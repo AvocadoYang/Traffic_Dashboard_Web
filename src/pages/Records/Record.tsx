@@ -7,6 +7,7 @@ import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import WarningTable from "./WarningTable";
 import AlarmTable from "./AlarmTable";
+import ElevatorRecordTable from "./ElevatorRecordTable";
 import SystemAlarmTable from "./SystemAlarmTable";
 import EStopHistory from "@/components/EStopHistory/EStopHistory";
 import useIsWebMediaQuery from "@/hooks/useIsWebMediaQuery";
@@ -68,7 +69,7 @@ const EStopRow = styled.div`
   }
 `;
 
-type RecordTab = "system" | "warning" | "alarm" | "estop";
+type RecordTab = "system" | "warning" | "alarm" | "estop" | "elevator";
 
 const Record: FC = () => {
   const { t } = useTranslation();
@@ -81,46 +82,71 @@ const Record: FC = () => {
     <StyledLayout>
       <Header />
       <StyledContent>
-        {!isWeb && (
-          <TabBar>
-            <ConfigProvider
-              theme={{
-                components: {
-                  Segmented: {
-                    trackBg: colors.bg,
-                    itemColor: colors.textSecondary,
-                    itemHoverColor: colors.text,
-                    itemHoverBg: colors.bgMuted,
-                    itemSelectedBg: colors.headerAccentSoft,
-                    itemSelectedColor: colors.headerAccent,
-                  },
+        <TabBar>
+          <ConfigProvider
+            theme={{
+              components: {
+                Segmented: {
+                  trackBg: colors.bg,
+                  itemColor: colors.textSecondary,
+                  itemHoverColor: colors.text,
+                  itemHoverBg: colors.bgMuted,
+                  itemSelectedBg: colors.headerAccentSoft,
+                  itemSelectedColor: colors.headerAccent,
                 },
-              }}
-            >
-              <Segmented<RecordTab>
-                block
-                value={tab}
-                onChange={setTab}
-                options={[
-                  { label: t("records.system_alarm"), value: "system" },
-                  { label: t("records.warning"), value: "warning" },
-                  { label: t("records.alarm"), value: "alarm" },
-                  { label: t("records.estop.title"), value: "estop" },
-                ]}
-              />
-            </ConfigProvider>
-          </TabBar>
+              },
+            }}
+          >
+            <Segmented<RecordTab>
+              block={!isWeb}
+              // 桌機的四種紀錄本來就並排, 只需要在「系統紀錄」跟電梯任務之間切
+              value={isWeb && tab !== "elevator" ? "system" : tab}
+              onChange={setTab}
+              options={[
+                ...(isWeb
+                  ? [
+                      {
+                        label: t("elevator_records.general_tab"),
+                        value: "system" as const,
+                      },
+                    ]
+                  : [
+                      {
+                        label: t("records.system_alarm"),
+                        value: "system" as const,
+                      },
+                      {
+                        label: t("records.warning"),
+                        value: "warning" as const,
+                      },
+                      { label: t("records.alarm"), value: "alarm" as const },
+                      {
+                        label: t("records.estop.title"),
+                        value: "estop" as const,
+                      },
+                    ]),
+                {
+                  label: t("elevator_records.tab"),
+                  value: "elevator" as const,
+                },
+              ]}
+            />
+          </ConfigProvider>
+        </TabBar>
+        {tab === "elevator" ? (
+          <ElevatorRecordTable />
+        ) : (
+          <PanelGrid>
+            {(isWeb || tab === "system") && <SystemAlarmTable />}
+            {(isWeb || tab === "warning") && <WarningTable />}
+            {(isWeb || tab === "alarm") && <AlarmTable />}
+            {(isWeb || tab === "estop") && (
+              <EStopRow>
+                <EStopHistory />
+              </EStopRow>
+            )}
+          </PanelGrid>
         )}
-        <PanelGrid>
-          {(isWeb || tab === "system") && <SystemAlarmTable />}
-          {(isWeb || tab === "warning") && <WarningTable />}
-          {(isWeb || tab === "alarm") && <AlarmTable />}
-          {(isWeb || tab === "estop") && (
-            <EStopRow>
-              <EStopHistory />
-            </EStopRow>
-          )}
-        </PanelGrid>
       </StyledContent>
     </StyledLayout>
   );
