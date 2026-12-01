@@ -9,6 +9,7 @@ import WarningTable from "./WarningTable";
 import AlarmTable from "./AlarmTable";
 import SystemAlarmTable from "./SystemAlarmTable";
 import EStopHistory from "@/components/EStopHistory/EStopHistory";
+import RecordSplitter from "./RecordSplitter";
 import useIsWebMediaQuery from "@/hooks/useIsWebMediaQuery";
 import { mq } from "@/styles/responsive";
 import { themeAtom } from "@/theme";
@@ -41,31 +42,14 @@ const TabBar = styled.div`
   flex: 0 0 auto;
 `;
 
-// 桌機:三種紀錄並排。
 // 平板 / 手機:一次只看一種(用上面的分頁切換),面板吃滿整個寬度。
-const PanelGrid = styled.div`
+// 桌機四種一起看,版面在 RecordSplitter (大小可以拖)。
+const SinglePanel = styled.div`
   flex: 1 1 auto;
   min-height: 320px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-md);
-
-  ${mq.web} {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-`;
-
-// 桌機:emergency-stop 歷史獨佔下面一整列
-const EStopRow = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-
-  ${mq.web} {
-    grid-column: 1 / -1;
-  }
+  grid-template-rows: minmax(0, 1fr);
 `;
 
 type RecordTab = "system" | "warning" | "alarm" | "estop";
@@ -111,16 +95,23 @@ const Record: FC = () => {
             </ConfigProvider>
           </TabBar>
         )}
-        <PanelGrid>
-          {(isWeb || tab === "system") && <SystemAlarmTable />}
-          {(isWeb || tab === "warning") && <WarningTable />}
-          {(isWeb || tab === "alarm") && <AlarmTable />}
-          {(isWeb || tab === "estop") && (
-            <EStopRow>
-              <EStopHistory />
-            </EStopRow>
-          )}
-        </PanelGrid>
+        {isWeb ? (
+          <RecordSplitter
+            columns={[
+              <SystemAlarmTable key="system" />,
+              <WarningTable key="warning" />,
+              <AlarmTable key="alarm" />,
+            ]}
+            bottom={<EStopHistory />}
+          />
+        ) : (
+          <SinglePanel>
+            {tab === "system" && <SystemAlarmTable />}
+            {tab === "warning" && <WarningTable />}
+            {tab === "alarm" && <AlarmTable />}
+            {tab === "estop" && <EStopHistory />}
+          </SinglePanel>
+        )}
       </StyledContent>
     </StyledLayout>
   );
