@@ -6,6 +6,7 @@ import useMissionDetail from "@/api/useMissionDetail";
 import I18nCancelReason from "@/i18n/I18nCancelReason";
 import { MissionStatus } from "@/types/mission";
 import MissionCargoEvents from "./MissionCargoEvents";
+import DispatchReasonDetail from "./DispatchReasonDetail";
 import MissionManualActions from "./MissionManualActions";
 
 const { Text, Title } = Typography;
@@ -121,6 +122,13 @@ const MissionDetailModal: FC<{
                 children: fmt(mission.completedAt),
               },
             ]}
+          />
+          <Title level={5} style={{ marginTop: 20 }}>
+            {t("dispatch_reason.title")}
+          </Title>
+          <DispatchReasonDetail
+            reason={mission.dispatch_reason}
+            detail={mission.dispatch_detail}
           />
           {(mission.splitTo || mission.splitFrom) && (
             <Alert

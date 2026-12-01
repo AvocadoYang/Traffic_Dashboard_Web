@@ -70,6 +70,7 @@ const schema = () =>
         completedAt: date().optional(),
         info: string().optional().nullable(),
         cancelReason: number().optional().nullable(),
+        dispatchReason: number().optional().nullable(),
         /** WAITING 任務在等什麼 */
         message: string().optional().nullable(),
         status: number().required(),
@@ -215,6 +216,8 @@ export type MissionInfo = {
   completedAt?: Date;
   info?: string | null;
   cancelReason?: CancelReason;
+  /** 派任務的原因代碼 (DispatchReason) */
+  dispatchReason?: number | null;
   /** WAITING 任務在等什麼 */
   message?: string | null;
   priority?: number;
