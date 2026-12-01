@@ -3535,6 +3535,42 @@
     "restore_failed": "Restore failed"
   },
   "diagnostic_bundle": {
+    "mode_quick": "Quick (recommended): everything",
+    "mode_custom": "Choose contents",
+    "presets": "Pick by problem",
+    "select_all": "Select all",
+    "select_none": "Clear",
+    "logs": "Logs",
+    "records": "Records",
+    "always_included": "Version, host and health status, masked config and the vehicle list are always included. If unsure, use quick download.",
+    "nothing_picked": "Pick at least one item",
+    "estimate": "Estimated log size (uncompressed): {{size}} / limit {{limit}}",
+    "over_limit": "These logs exceed the size limit and will be incomplete",
+    "file_truncated": "{{file}} ({{size}}): only the last {{kept}}",
+    "file_skipped": "{{file}} ({{size}}): not included",
+    "estimate_failed": "Could not estimate the size. You can still download.",
+    "estimate_failed_custom": "Could not estimate the size. If the backend on this host is not updated, your choices are ignored and everything is downloaded.",
+    "preset": {
+      "charge": "Charging",
+      "vehicle": "Vehicles",
+      "mission": "Missions",
+      "peripheral": "Peripherals / elevator"
+    },
+    "log_category": {
+      "charge_station": "Charging stations",
+      "vehicle": "Vehicles",
+      "mission": "Mission manager",
+      "peripheral": "Peripherals / elevator",
+      "system": "Main system log",
+      "incident": "E-stop and tracks",
+      "other": "Communication and others"
+    },
+    "db_category": {
+      "missions": "Missions",
+      "alarms": "Alarms and warnings",
+      "connection": "Connection history",
+      "settings": "Setting changes"
+    },
     "title": "Diagnostic bundle",
     "hint": "Packs this host's recent logs, missions, alarms, connection and setting-change records, versions and health status into one zip for support. Passwords and keys in the config are masked; the logs themselves are not scrubbed, so do not share the bundle publicly.",
     "range": "Data range",

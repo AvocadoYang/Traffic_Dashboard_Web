@@ -3,6 +3,11 @@ import { message } from "antd";
 import i18next from "i18next";
 import client from "@/api/axiosClient";
 import DiagnosticBundleProgress from "./DiagnosticBundleProgress";
+import {
+  BundleSelection,
+  DB_CATEGORIES,
+  LOG_CATEGORIES,
+} from "./diagnosticOptions";
 
 /**
  * 診斷包下載的狀態放在元件外面: 打包要一段時間, 使用者可能先切去別頁。
@@ -13,9 +18,23 @@ export type BundleProgress = {
   phase: "collecting" | "packing";
   percent: number;
 };
-type State = { busy: boolean; hours: number; progress: BundleProgress | null };
+export type BundleMode = "quick" | "custom";
+type State = {
+  busy: boolean;
+  hours: number;
+  mode: BundleMode;
+  /** 自選模式的勾選; 切回快速下載也留著 */
+  selection: BundleSelection;
+  progress: BundleProgress | null;
+};
 
-let state: State = { busy: false, hours: 24, progress: null };
+let state: State = {
+  busy: false,
+  hours: 24,
+  mode: "quick",
+  selection: { logs: [...LOG_CATEGORIES], db: [...DB_CATEGORIES] },
+  progress: null,
+};
 const listeners = new Set<() => void>();
 
 const setState = (patch: Partial<State>) => {
@@ -33,6 +52,9 @@ export const subscribe = (listener: () => void) => {
 export const getSnapshot = () => state;
 
 export const setHours = (hours: number) => setState({ hours });
+export const setMode = (mode: BundleMode) => setState({ mode });
+export const setSelection = (selection: BundleSelection) =>
+  setState({ selection });
 
 /** 同一個 key: 完成 / 失敗會直接取代「準備中」那一則 */
 const MESSAGE_KEY = "diagnostic-bundle";
@@ -100,7 +122,12 @@ export const downloadDiagnosticBundle = async () => {
   try {
     const res = await client.post(
       "api/setting/diagnostic-bundle",
-      { hours: state.hours, requestId },
+      {
+        hours: state.hours,
+        requestId,
+        // 快速下載不帶 include, 後端就是全部收
+        include: state.mode === "custom" ? state.selection : undefined,
+      },
       // 打包大的 log 可能超過預設逾時
       { responseType: "blob", timeout: 0 },
     );
