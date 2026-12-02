@@ -4340,6 +4340,7 @@
     "message": "Message",
     "warning_id": "Warning ID",
     "alarm_id": "Alarm ID",
+    "amr": "AMR",
     "description": "Description",
     "time": "Time",
     "unit": "records",

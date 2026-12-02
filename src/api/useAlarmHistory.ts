@@ -7,6 +7,7 @@ const schema = array(
   object({
     id: string().required(),
     alarm_id: number().required(),
+    amr_id: string().default(""),
     createdAt: date().required(),
     alarm: object({
       info_ch: string().required(),

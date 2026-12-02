@@ -209,6 +209,39 @@ export const RecordText = styled.span`
   white-space: pre-line;
 `;
 
+// 車號:案場的車號可能很長 (#anfa-ps14-16-068),欄寬固定、在 - 的地方換行,
+// 不然窄面板會被撐出橫向捲軸、時間欄被擠出畫面。沒有車號顯示 --
+const AmrCell = styled.span`
+  display: block;
+  color: var(--c-text);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+
+  &.none {
+    font-weight: 400;
+    color: var(--c-text-muted);
+  }
+`;
+
+export const RecordAmr = ({ value }: { value?: string | string[] | null }) => {
+  const ids = (Array.isArray(value) ? value : [value]).filter(Boolean);
+  if (!ids.length) return <AmrCell className="none">--</AmrCell>;
+  return <AmrCell>{ids.join("\n")}</AmrCell>;
+};
+
+// 系統告警的分類:訊息上面一行小字
+export const RecordCategory = styled.div`
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
 const TimeCell = styled.div`
   white-space: nowrap;
   line-height: 1.4;

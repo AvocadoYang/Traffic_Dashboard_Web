@@ -8,6 +8,10 @@ const schema = array(
     message: string().required(),
     level: number().required(),
     tstamp: date().required(),
+    system_alarm_id: number().required(),
+    // 舊後端沒有這兩個欄位時給預設值
+    category: string().default(""),
+    amrIds: array(string().required()).default([]),
   }),
 ).required();
 

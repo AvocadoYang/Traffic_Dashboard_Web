@@ -4341,6 +4341,7 @@
     "message": "訊息",
     "warning_id": "警告編號",
     "alarm_id": "異常編號",
+    "amr": "車號",
     "description": "說明",
     "time": "時間",
     "unit": "筆",

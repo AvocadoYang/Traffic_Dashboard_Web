@@ -3,11 +3,17 @@ import { WarningOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { useTranslation } from "react-i18next";
 import useWarningHistory from "@/api/useWarningHistory";
-import RecordPanel, { IdTag, RecordText, RecordTime } from "./RecordPanel";
+import RecordPanel, {
+  IdTag,
+  RecordAmr,
+  RecordText,
+  RecordTime,
+} from "./RecordPanel";
 
 interface WarningRecord {
   id: string;
   warning_id: number;
+  amr_id: string;
   createdAt: Date;
   warning: { info_ch: string };
 }
@@ -25,6 +31,13 @@ const WarningTable: FC = () => {
         key: "warning_id",
         width: 72,
         render: (id: number) => <IdTag $tone={TONE}>{id}</IdTag>,
+      },
+      {
+        title: t("records.amr"),
+        dataIndex: "amr_id",
+        key: "amr_id",
+        width: 80,
+        render: (id: string) => <RecordAmr value={id} />,
       },
       {
         title: t("records.description"),
