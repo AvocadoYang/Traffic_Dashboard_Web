@@ -14,6 +14,7 @@ import { nanoid } from "nanoid";
 import { useSetAtom } from "jotai";
 import { BaseGlobalCargoInfoModal } from "./jotaiState";
 import { CargoPanelTarget } from "@/components/CargoPanel/state";
+import ResetStorageButton from "./ResetStorageButton";
 import { LayerType } from "@/api/type/useLocation";
 import {
   editHalfPanelStyle,
@@ -122,6 +123,8 @@ const LayerForm: FC<{
                 >
                   {t("shelf.layer_form.edit_detail")}
                 </Button>
+
+                <ResetStorageButton locationId={locId} level={index} />
 
                 <Form.Item
                   label={t("shelf.layer_form.disable")}
