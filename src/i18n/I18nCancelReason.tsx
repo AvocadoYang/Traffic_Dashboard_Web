@@ -36,6 +36,8 @@ export const reasonKeyMap: { [key in CancelReason]: string } = {
 
   [CancelReason.SIGNAL_WAIT_TIMEOUT]: "signal_wait_timeout",
 
+  [CancelReason.TRAFFIC_YIELD_VOID]: "traffic_yield_void",
+
   [CancelReason.AMR_CHARGE_HAS_PROBLEM]: "amr_charge_has_problem",
 };
 
