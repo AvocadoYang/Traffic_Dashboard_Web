@@ -3361,6 +3361,7 @@
   },
   "cancel_reason": {
     "signal_wait_timeout": "等訊號逾時",
+    "traffic_yield_void": "交管讓路任務作廢 (車已經接了別的任務, 或排隊太久沒派出去)",
     "null": "未指定原因",
     "offline": "設備離線",
     "cancel": "手動取消任務",
