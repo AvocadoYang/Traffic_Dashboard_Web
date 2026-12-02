@@ -1463,6 +1463,15 @@
       "yaw_desc": "This angle will be used if the sub-mission angle with rotation in dynamic_mission is set to 'Auto (Fast Mission Frame Direction)'",
       "prepare_point_desc": "When dynamic_mission is selected, if 'Automatic (preset pre-assignment point)' is specified, this location ID will be imported"
     },
+    "reset_storage": {
+      "button": "Reset storage",
+      "confirm_title": "Reset storage {{name}}?",
+      "confirm_desc": "Clears the cargo, booking and occupancy of this level and makes it available again. This cannot be undone. The disable setting is kept. Make sure the slot is physically empty first.",
+      "success": "Storage has been reset",
+      "used_by_mission": "Mission {{missions}} is still using this storage. Cancel it first.",
+      "amr_on_it": "{{amr}} is on this storage. Move it away first.",
+      "booked_by": "Booked by {{booker}}"
+    },
     "layer_form": {
       "layers": "Individual floor settings",
       "enter_level_name": "Enter the level name",
@@ -4333,6 +4342,22 @@
     "message": "Message",
     "warning_id": "Warning ID",
     "alarm_id": "Alarm ID",
+    "amr": "AMR",
+    "filter": {
+      "title": "Filter",
+      "last_15m": "Last 15 min",
+      "last_1h": "Last 1 hour",
+      "last_6h": "Last 6 hours",
+      "last_24h": "Last 24 hours",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "amr_placeholder": "AMR (multiple)",
+      "keyword_placeholder": "Keyword / code",
+      "clear": "Clear",
+      "hint": "Applies to all records",
+      "click_amr": "Show only this AMR",
+      "click_time": "Show {{minutes}} min around this time"
+    },
     "description": "Description",
     "time": "Time",
     "unit": "records",
