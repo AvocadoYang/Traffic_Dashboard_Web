@@ -3360,6 +3360,7 @@
   },
   "cancel_reason": {
     "signal_wait_timeout": "Signal wait timed out",
+    "traffic_yield_void": "Traffic yield mission dropped (vehicle took another mission, or it waited too long to be dispatched)",
     "null": "No Reason Specified",
     "offline": "Equipment Offline",
     "cancel": "Manually Cancelled",
