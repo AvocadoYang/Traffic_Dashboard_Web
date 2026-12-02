@@ -9,6 +9,8 @@ import { useTranslation } from "react-i18next";
 import useEStopHistory, { EStopCommand, EStopRecord } from "@/api/useEStopHistory";
 import { webglAvailable } from "@/components/Fleet3D/webgl";
 import IncidentReplayModal from "./IncidentReplayModal";
+import { RecordAmr, RecordTime } from "@/pages/Records/RecordPanel";
+import { useRecordFilterParams } from "@/pages/Records/recordFilter";
 
 const { Text } = Typography;
 
@@ -50,6 +52,17 @@ const Title = styled.h2`
 
   .anticon {
     color: var(--c-danger);
+  }
+`;
+
+const SharedMeta = styled.div`
+  font-size: var(--font-sm);
+  color: var(--c-text-muted);
+  white-space: nowrap;
+
+  strong {
+    font-weight: 600;
+    color: var(--c-text);
   }
 `;
 
@@ -155,17 +168,23 @@ const DetailBlock: FC<{ rec: EStopRecord }> = ({ rec }) => {
 /**
  * emergency-stop 歷史: 誰送的、為什麼、送的當下車子在做什麼。點開一列看完整現場與呼叫堆疊。
  * 紀錄頁 (/records) 用完整版, 車輛詳情頁給 amrId + compact 只看那台車最近幾筆。
+ * sharedFilter: 紀錄頁用, 時間 / 車號 / 關鍵字跟上面的共用篩選列走, 不顯示自己的日期選擇。
  */
-const EStopHistory: FC<{ amrId?: string; compact?: boolean }> = ({ amrId, compact }) => {
+const EStopHistory: FC<{ amrId?: string; compact?: boolean; sharedFilter?: boolean }> = ({
+  amrId,
+  compact,
+  sharedFilter,
+}) => {
   const { t } = useTranslation();
   const [date, setDate] = useState<Dayjs | null>(null);
   /** 打開「3D 回放」的那一筆 */
   const [replayOf, setReplayOf] = useState<EStopRecord | null>(null);
-  const { data = [], isLoading } = useEStopHistory({
-    amrId,
-    date: date?.format("YYYY-MM-DD"),
-    limit: compact ? 10 : 300,
-  });
+  const shared = useRecordFilterParams();
+  const { data = [], isLoading } = useEStopHistory(
+    sharedFilter
+      ? { ...shared, limit: 1000 }
+      : { amrId, date: date?.format("YYYY-MM-DD"), limit: compact ? 10 : 300 },
+  );
 
   const columns = useMemo<ColumnsType<EStopRecord>>(
     () => [
@@ -174,11 +193,20 @@ const EStopHistory: FC<{ amrId?: string; compact?: boolean }> = ({ amrId, compac
         dataIndex: "time",
         key: "time",
         width: 150,
-        render: (v: string) => dayjs(v).format("MM-DD HH:mm:ss"),
+        render: (v: string) =>
+          sharedFilter ? <RecordTime value={new Date(v)} /> : dayjs(v).format("MM-DD HH:mm:ss"),
       },
       ...(amrId
         ? []
-        : [{ title: t("records.estop.amr"), dataIndex: "amrId", key: "amrId", width: 150 }]),
+        : [
+            {
+              title: t("records.estop.amr"),
+              dataIndex: "amrId",
+              key: "amrId",
+              width: 150,
+              render: (id: string) => (sharedFilter ? <RecordAmr value={id} /> : id),
+            },
+          ]),
       {
         title: t("records.estop.command"),
         dataIndex: "command",
@@ -230,14 +258,15 @@ const EStopHistory: FC<{ amrId?: string; compact?: boolean }> = ({ amrId, compac
           ) : null,
       },
     ],
-    [t, amrId, compact],
+    [t, amrId, compact, sharedFilter],
   );
 
   const body = (
     <Scroll>
       <Table<EStopRecord>
         size="small"
-        rowKey="seq"
+        // seq 每次後端重開會從頭算, 跨天 / 跨重開時會重複, 加上時間才唯一
+        rowKey={(r) => `${r.time}-${r.seq}`}
         loading={isLoading}
         columns={columns}
         dataSource={data}
@@ -255,13 +284,20 @@ const EStopHistory: FC<{ amrId?: string; compact?: boolean }> = ({ amrId, compac
           <StopOutlined />
           {t("records.estop.title")}
         </Title>
-        {!compact && (
+        {!compact && !sharedFilter && (
           <DatePicker
             value={date}
             onChange={setDate}
             allowClear
             placeholder={t("records.estop.recent")}
           />
+        )}
+        {sharedFilter && (
+          <SharedMeta>
+            <strong>{data.length.toLocaleString()}</strong> {t("records.unit")}
+            {/* 沒選時間時後端只給記憶體裡最近的, 選了時間才讀檔案 */}
+            {!shared.start && ` · ${t("records.estop.recent")}`}
+          </SharedMeta>
         )}
       </Head>
       {body}
