@@ -10,6 +10,7 @@ import AlarmTable from "./AlarmTable";
 import SystemAlarmTable from "./SystemAlarmTable";
 import EStopHistory from "@/components/EStopHistory/EStopHistory";
 import RecordSplitter from "./RecordSplitter";
+import RecordFilterBar from "./RecordFilterBar";
 import useIsWebMediaQuery from "@/hooks/useIsWebMediaQuery";
 import { mq } from "@/styles/responsive";
 import { themeAtom } from "@/theme";
@@ -65,6 +66,7 @@ const Record: FC = () => {
     <StyledLayout>
       <Header />
       <StyledContent>
+        <RecordFilterBar />
         {!isWeb && (
           <TabBar>
             <ConfigProvider
@@ -102,14 +104,14 @@ const Record: FC = () => {
               <WarningTable key="warning" />,
               <AlarmTable key="alarm" />,
             ]}
-            bottom={<EStopHistory />}
+            bottom={<EStopHistory sharedFilter />}
           />
         ) : (
           <SinglePanel>
             {tab === "system" && <SystemAlarmTable />}
             {tab === "warning" && <WarningTable />}
             {tab === "alarm" && <AlarmTable />}
-            {tab === "estop" && <EStopHistory />}
+            {tab === "estop" && <EStopHistory sharedFilter />}
           </SinglePanel>
         )}
       </StyledContent>

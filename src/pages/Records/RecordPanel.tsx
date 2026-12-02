@@ -1,15 +1,19 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { usePermission } from "@/utils/permissions";
-import { Button, DatePicker, Pagination, Popconfirm, Table, message } from "antd";
+import { Button, Pagination, Popconfirm, Table, Tooltip, message } from "antd";
 import { DeleteOutlined, DownloadOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { useMutation } from "@tanstack/react-query";
-import dayjs, { Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import client from "@/api/axiosClient";
-
-const { RangePicker } = DatePicker;
+import {
+  AROUND_MINUTES,
+  RecordFilterParams,
+  useRecordFilterParams,
+  useRecordFilterActions,
+} from "./recordFilter";
 
 // 三種紀錄各用一個語意色:系統告警跟著主題的強調色,警告黃、異常紅。
 // 狀態色不跟主題的色相走(見 theme/palettes.ts),所以換主題後仍然分得出來。
@@ -63,10 +67,10 @@ const PanelHead = styled.div`
 const TitleRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   column-gap: var(--space-md);
-  row-gap: 2px;
+  row-gap: var(--space-sm);
 `;
 
 const Title = styled.h2<{ $tone: RecordTone }>`
@@ -96,17 +100,12 @@ const Meta = styled.div`
   }
 `;
 
-// 日期區間佔滿剩下的寬度,按鈕放不下就換到下一行(窄面板 / 手機)
-const Toolbar = styled.div`
+// 標題跟筆數; 時間 / 車號 / 關鍵字在頁面最上面的共用篩選列, 面板只剩匯出跟刪除, 跟標題擠同一行
+const TitleGroup = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-
-  .ant-picker {
-    flex: 1 1 220px;
-    min-width: 0;
-  }
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 `;
 
 const ToolbarButtons = styled.div`
@@ -226,10 +225,42 @@ const AmrCell = styled.span`
   }
 `;
 
+// 表格裡可以點的值 (車號、時間): 點了改上面的共用篩選
+const Clickable = styled.button`
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--c-header-accent);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+`;
+
+/** 車號; 點一下加進共用篩選 (只看這台車) */
 export const RecordAmr = ({ value }: { value?: string | string[] | null }) => {
-  const ids = (Array.isArray(value) ? value : [value]).filter(Boolean);
+  const { t } = useTranslation();
+  const { addAmr } = useRecordFilterActions();
+  const ids = (Array.isArray(value) ? value : [value]).filter(Boolean) as string[];
   if (!ids.length) return <AmrCell className="none">--</AmrCell>;
-  return <AmrCell>{ids.join("\n")}</AmrCell>;
+  return (
+    <AmrCell>
+      {ids.map((id) => (
+        <Tooltip key={id} title={t("records.filter.click_amr")} mouseEnterDelay={0.6}>
+          <Clickable type="button" onClick={() => addAmr(id)}>
+            {id}
+          </Clickable>
+        </Tooltip>
+      ))}
+    </AmrCell>
+  );
 };
 
 // 系統告警的分類:訊息上面一行小字
@@ -257,14 +288,24 @@ const TimeCell = styled.div`
   }
 `;
 
+/** 時間; 點一下把共用篩選設成這個時間點前後幾分鐘, 看其他表同時發生了什麼 */
 export const RecordTime = ({ value }: { value: Date | undefined }) => {
+  const { t } = useTranslation();
+  const { around } = useRecordFilterActions();
   if (!value) return <>--</>;
   const d = dayjs(value);
   return (
-    <TimeCell>
-      <div className="date">{d.format("YYYY/MM/DD")}</div>
-      <div className="time">{d.format("HH:mm:ss")}</div>
-    </TimeCell>
+    <Tooltip
+      title={t("records.filter.click_time", { minutes: AROUND_MINUTES })}
+      mouseEnterDelay={0.6}
+    >
+      <Clickable type="button" onClick={() => around(value)}>
+        <TimeCell>
+          <div className="date">{d.format("YYYY/MM/DD")}</div>
+          <div className="time">{d.format("HH:mm:ss")}</div>
+        </TimeCell>
+      </Clickable>
+    </Tooltip>
   );
 };
 
@@ -283,7 +324,7 @@ type RecordPanelProps<T> = {
   useHistory: (
     page: number,
     pageSize: number,
-    range?: { start?: string; end?: string },
+    filter?: RecordFilterParams,
   ) => HistoryResult<T>;
   deleteUrl: string;
   exportUrl: string;
@@ -305,19 +346,15 @@ const RecordPanel = <T extends { id: string }>({
   const can = usePermission();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [messageApi, contextHolder] = message.useMessage();
-  // 選了時間區間就同時篩選列表跟匯出,精度到分鐘(起點取該分鐘 00 秒、終點取 59 秒)
-  const range = dateRange
-    ? {
-        start: dateRange[0].startOf("minute").toISOString(),
-        end: dateRange[1].endOf("minute").toISOString(),
-      }
-    : undefined;
+  // 共用篩選同時套到列表跟匯出; 條件一變就回第一頁
+  const filter = useRecordFilterParams();
+  useEffect(() => setCurrentPage(1), [filter]);
+  const hasRange = !!filter.start && !!filter.end;
   const { data, isLoading, refetch } = useHistory(
     currentPage,
     pageSize,
-    range,
+    filter,
   );
 
   const deleteMutation = useMutation({
@@ -331,15 +368,12 @@ const RecordPanel = <T extends { id: string }>({
   // 匯出 Excel
   const exportMutation = useMutation({
     mutationFn: async () => {
-      if (!dateRange) {
+      if (!hasRange) {
         throw new Error(t("records.select_range_first") as string);
       }
-      const [start, end] = dateRange;
+      // 匯出跟畫面上看到的一樣 (時間、車號、關鍵字都套用)
       const res = await client.get(exportUrl, {
-        params: {
-          start: start.startOf("minute").toISOString(),
-          end: end.endOf("minute").toISOString(),
-        },
+        params: filter,
         responseType: "blob",
       });
       return res.data as Blob;
@@ -347,11 +381,10 @@ const RecordPanel = <T extends { id: string }>({
     onSuccess: (blob) => {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
-      const [start, end] = dateRange!;
       link.href = url;
-      link.download = `${exportFileName}_${start.format("YYYYMMDD_HHmm")}_${end.format(
-        "YYYYMMDD_HHmm",
-      )}.xlsx`;
+      link.download = `${exportFileName}_${dayjs(filter.start).format("YYYYMMDD_HHmm")}_${dayjs(
+        filter.end,
+      ).format("YYYYMMDD_HHmm")}.xlsx`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -370,39 +403,29 @@ const RecordPanel = <T extends { id: string }>({
       {contextHolder}
       <PanelHead>
         <TitleRow>
-          <Title $tone={tone}>
-            {icon}
-            {title}
-          </Title>
-          <Meta>
-            <strong>{total.toLocaleString()}</strong> {t("records.unit")}
-            {data?.storageSizeMb !== undefined && (
-              <>
-                {" · "}
-                {data.storageSizeMb} MB
-              </>
-            )}
-          </Meta>
-        </TitleRow>
-        <Toolbar>
-          <RangePicker
-            value={dateRange}
-            showTime={{ format: "HH:mm" }}
-            format="YYYY-MM-DD HH:mm"
-            onChange={(val) => {
-              setDateRange(val as [Dayjs, Dayjs] | null);
-              setCurrentPage(1);
-            }}
-            allowClear
-          />
+          <TitleGroup>
+            <Title $tone={tone}>
+              {icon}
+              {title}
+            </Title>
+            <Meta>
+              <strong>{total.toLocaleString()}</strong> {t("records.unit")}
+              {data?.storageSizeMb !== undefined && (
+                <>
+                  {" · "}
+                  {data.storageSizeMb} MB
+                </>
+              )}
+            </Meta>
+          </TitleGroup>
           <ToolbarButtons>
             <Button
               icon={<DownloadOutlined />}
-              disabled={!dateRange}
+              disabled={!hasRange}
               loading={exportMutation.isLoading}
               onClick={() => exportMutation.mutate()}
               title={
-                dateRange
+                hasRange
                   ? undefined
                   : (t("records.select_range_first") as string)
               }
@@ -425,7 +448,7 @@ const RecordPanel = <T extends { id: string }>({
               </Popconfirm>
             )}
           </ToolbarButtons>
-        </Toolbar>
+        </TitleRow>
       </PanelHead>
 
       <TableScroll>
