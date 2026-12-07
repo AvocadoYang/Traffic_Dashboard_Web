@@ -49,7 +49,7 @@ const LockByMissionPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isPending: isLoading } = useQuery({
     queryKey: ["locByMissionConfig"],
     queryFn: async () => {
       const res = await client.get<{ data: ConfigItem[] }>(
@@ -160,10 +160,10 @@ const LockByMissionPanel: FC = () => {
         <Toolbar>
           <SolidButton
             type="button"
-            disabled={saveMutation.isLoading}
+            disabled={saveMutation.isPending}
             onClick={() => void submit()}
           >
-            {saveMutation.isLoading ? t("utils.loading") : t("utils.save")}
+            {saveMutation.isPending ? t("utils.loading") : t("utils.save")}
           </SolidButton>
           <CountNote>{`${configList.length} LOCATIONS`}</CountNote>
         </Toolbar>

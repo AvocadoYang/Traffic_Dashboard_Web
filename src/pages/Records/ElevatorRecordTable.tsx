@@ -87,7 +87,7 @@ const ElevatorRecordTable: FC = () => {
   const [missionId, setMissionId] = useState<string | null>(null);
   const [cargoOf, setCargoOf] = useState<ElevatorRecord | null>(null);
   const [exporting, setExporting] = useState(false);
-  const { data, isLoading, isError } = useElevatorRecords(
+  const { data, isPending: isLoading, isError } = useElevatorRecords(
     page,
     PAGE_SIZE,
     filter,

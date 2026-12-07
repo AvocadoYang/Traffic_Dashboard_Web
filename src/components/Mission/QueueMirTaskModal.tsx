@@ -319,7 +319,7 @@ const VariableName = styled.span`
 
 const QueueMirTaskModal = () => {
   const [open, setOpen] = useAtom(OpenQueueMirTask);
-  const { data, isLoading } = useAllMirMission();
+  const { data, isPending: isLoading } = useAllMirMission();
   const [form] = Form.useForm<QueueMirTaskFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();

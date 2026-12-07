@@ -27,7 +27,7 @@ const ElevatorMissionPanel: FC = () => {
   const [form] = Form.useForm<{ active: boolean }>();
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useElevatorActive();
+  const { data, isPending: isLoading } = useElevatorActive();
 
   // 遠端資料回來之後才知道開關的真實狀態,拿到就同步回表單
   useEffect(() => {
@@ -70,12 +70,12 @@ const ElevatorMissionPanel: FC = () => {
         <Toolbar>
           <SolidButton
             type="button"
-            disabled={saveMutation.isLoading}
+            disabled={saveMutation.isPending}
             onClick={() =>
               saveMutation.mutate(form.getFieldValue("active") as boolean)
             }
           >
-            {saveMutation.isLoading ? t("utils.loading") : t("utils.save")}
+            {saveMutation.isPending ? t("utils.loading") : t("utils.save")}
           </SolidButton>
         </Toolbar>
       </Section>

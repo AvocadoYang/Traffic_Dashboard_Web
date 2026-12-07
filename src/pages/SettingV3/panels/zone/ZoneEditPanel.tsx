@@ -224,7 +224,7 @@ const ZoneEditPanel: FC<Props> = ({ zonePanelForm }) => {
         </Form>
 
         <Toolbar>
-          <SolidButton onClick={save} disabled={saveMutation.isLoading}>
+          <SolidButton onClick={save} disabled={saveMutation.isPending}>
             <SaveOutlined />
             {t("utils.save")}
           </SolidButton>

@@ -345,7 +345,7 @@ const MissionHistory: FC<{
 
   const {
     data: missions,
-    isLoading,
+    isPending: isLoading,
     error,
     refetch,
   } = useAllMissionHistory({

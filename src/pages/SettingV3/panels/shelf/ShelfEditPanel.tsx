@@ -74,7 +74,7 @@ const ShelfEditPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data: shelfData, isLoading, isFetching, refetch } = useShelf();
+  const { data: shelfData, isPending: isLoading, isFetching, refetch } = useShelf();
   const { data: yaw } = useYaw();
   const { data: allCategory } = useShelfCategory();
   const { data: missionTitle } = useAllMissionTitles();
@@ -391,7 +391,7 @@ const ShelfEditPanel: FC = () => {
         title={`${t("edit_shelf_panel.edit_shelf")} — ${selectedRowKeys.length}`}
         onCancel={() => setOpenEdit(false)}
         onOk={submit}
-        confirmLoading={submitMutation.isLoading}
+        confirmLoading={submitMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={560}

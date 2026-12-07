@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { array, boolean, InferType, mixed, number, object, string } from "yup";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export const ELEVATOR_STATUSES = [
@@ -30,68 +30,69 @@ export const PICKUP_SOURCES = [
 
 export const TRIGGER_TYPES = ["SIGNAL", "MANUAL", "TEST", "UNKNOWN"] as const;
 
-const text = () => string().nullable().default(null);
+// yup 0.32 的 string().nullable() 也收 undefined, 所以是 nullish; 沒給時補 null
+const text = () => z.string().nullish().default(null);
 
-const oneOfList = <T extends string>(values: readonly T[]) =>
-  mixed<T>()
-    .oneOf([...values])
-    .required();
-
-const recordSchema = object({
-  id: string().required(),
-  trigger_type: oneOfList(TRIGGER_TYPES),
-  trigger_source: object({ account: string(), clientName: string(), ip: string() })
-    .nullable()
+const recordSchema = z.object({
+  id: z.string(),
+  trigger_type: z.enum(TRIGGER_TYPES),
+  trigger_source: z
+    .object({
+      account: z.string().optional(),
+      clientName: z.string().optional(),
+      ip: z.string().optional(),
+    })
+    .nullish()
     .default(null),
-  status: oneOfList(ELEVATOR_STATUSES),
-  started_at: string().required(),
+  status: z.enum(ELEVATOR_STATUSES),
+  started_at: z.string(),
   ended_at: text(),
   barcode_result: text(),
   barcode: text(),
-  barcode_read_count: number().required(),
-  barcode_invalid_reads: array(
-    object({ data: string().default(""), at: string().required() }).required(),
-  )
-    .nullable()
+  barcode_read_count: z.number(),
+  barcode_invalid_reads: z
+    .array(z.object({ data: z.string().default(""), at: z.string() }))
+    .nullish()
     .default(null),
   fork_mission_id: text(),
   fork_mission_type: text(),
   mission_create_failed_at: text(),
-  fork_mission_canceled: boolean().required(),
+  fork_mission_canceled: z.boolean(),
   fork_amr_id: text(),
-  fork_success: boolean().nullable().default(null),
+  fork_success: z.boolean().nullish().default(null),
   fork_type: text(),
   fork_gen: text(),
   final_type: text(),
   fork_at: text(),
   cargo_info_id: text(),
-  disposition: object({
-    type: oneOfList(ELEVATOR_DISPOSITIONS),
+  disposition: z.object({
+    type: z.enum(ELEVATOR_DISPOSITIONS),
     at: text(),
     missionId: text(),
     amrId: text(),
-    source: mixed<(typeof PICKUP_SOURCES)[number]>()
-      .nullable()
+    source: z
+      .custom<(typeof PICKUP_SOURCES)[number]>()
+      .nullish()
       .default(null),
-  }).required(),
-  cargo_history: array(
-    object({
-      action: string().required(),
+  }),
+  cargo_history: z.array(
+    z.object({
+      action: z.string(),
       actor: text(),
       description: text(),
       mission_id: text(),
-      timestamp: string().required(),
-    }).required(),
-  ).required(),
-}).required();
+      timestamp: z.string(),
+    }),
+  ),
+});
 
-const schema = object({
-  data: array(recordSchema).required(),
-  total: number().required(),
-  truncated: boolean().required(),
-}).required();
+const schema = z.object({
+  data: z.array(recordSchema),
+  total: z.number(),
+  truncated: z.boolean(),
+});
 
-export type ElevatorRecord = InferType<typeof recordSchema>;
+export type ElevatorRecord = z.infer<typeof recordSchema>;
 
 export type ElevatorRecordFilter = {
   from?: number;
@@ -117,7 +118,7 @@ export const getElevatorRecords = async (
   const { data } = await client.get<unknown>("api/corning/elevator-records", {
     params,
   });
-  return schema.validate(data, { stripUnknown: true });
+  return schema.parseAsync(data);
 };
 
 const useElevatorRecords = (
@@ -128,7 +129,7 @@ const useElevatorRecords = (
   useQuery({
     queryKey: ["elevator-records", page, pageSize, filter],
     queryFn: () => getElevatorRecords(page, pageSize, filter),
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
     refetchInterval: 10000,
   });
 

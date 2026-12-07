@@ -41,7 +41,7 @@ const ClampHeightPanel: FC = () => {
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useCrate();
+  const { data, isPending: isLoading } = useCrate();
 
   useEffect(() => {
     if (!data) return;
@@ -106,10 +106,10 @@ const ClampHeightPanel: FC = () => {
         <Toolbar>
           <SolidButton
             type="button"
-            disabled={saveMutation.isLoading}
+            disabled={saveMutation.isPending}
             onClick={() => void submit()}
           >
-            {saveMutation.isLoading ? t("utils.loading") : t("utils.save")}
+            {saveMutation.isPending ? t("utils.loading") : t("utils.save")}
           </SolidButton>
         </Toolbar>
       </Section>

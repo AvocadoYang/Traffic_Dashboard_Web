@@ -65,7 +65,7 @@ const ForkStepList: FC<Props> = ({ missionId, robotValue, onEditStep }) => {
   const isNarrow = useIsNarrow();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { data, isLoading } = useTaskFork(missionId);
+  const { data, isPending: isLoading } = useTaskFork(missionId);
   const steps = useMemo(() => (data ?? []) as ForkStep[], [data]);
 
   const { setDisabled, setExtendNext, copy, busy } = useStepMutations(

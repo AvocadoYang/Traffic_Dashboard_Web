@@ -6,7 +6,7 @@ import AmrMissionBindingPanel, { BindingRow } from "./AmrMissionBindingPanel";
 
 const AbortCargoMissionPanel: FC = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isFetching, refetch } = useAbortMissionWhenHasCargo();
+  const { data, isPending: isLoading, isFetching, refetch } = useAbortMissionWhenHasCargo();
 
   return (
     <AmrMissionBindingPanel

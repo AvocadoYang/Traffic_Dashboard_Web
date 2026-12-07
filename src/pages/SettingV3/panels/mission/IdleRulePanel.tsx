@@ -211,8 +211,16 @@ const IdleRulePanel: FC = () => {
   const [editing, setEditing] = useState<IdleRule | null>(null);
   const [open, setOpen] = useState(false);
 
-  const { data: rules, isLoading, isFetching, refetch } = useQuery(RULES_KEY, getRules);
-  const { data: options } = useQuery(["idle-rule-options"], getOptions);
+  const {
+    data: rules,
+    isPending: isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({ queryKey: RULES_KEY, queryFn: getRules });
+  const { data: options } = useQuery({
+    queryKey: ["idle-rule-options"],
+    queryFn: getOptions,
+  });
   const missionOptions = useNormalMissionOptions();
 
   const targetKind = Form.useWatch("targetKind", form);
@@ -447,21 +455,21 @@ const IdleRulePanel: FC = () => {
                 <Toolbar>
                   <GhostButton
                     onClick={() => move(index, -1)}
-                    disabled={index === 0 || reorderMutation.isLoading}
+                    disabled={index === 0 || reorderMutation.isPending}
                     title={t("idle_rules.move_up")}
                   >
                     <ArrowUpOutlined />
                   </GhostButton>
                   <GhostButton
                     onClick={() => move(index, 1)}
-                    disabled={index === rules.length - 1 || reorderMutation.isLoading}
+                    disabled={index === rules.length - 1 || reorderMutation.isPending}
                     title={t("idle_rules.move_down")}
                   >
                     <ArrowDownOutlined />
                   </GhostButton>
                   <GhostButton
                     onClick={() => toggleMutation.mutate(rule)}
-                    disabled={toggleMutation.isLoading}
+                    disabled={toggleMutation.isPending}
                   >
                     {rule.enabled ? <CloseCircleOutlined /> : <PlayCircleOutlined />}
                     {rule.enabled ? t("idle_rules.turn_off") : t("idle_rules.turn_on")}
@@ -494,7 +502,7 @@ const IdleRulePanel: FC = () => {
         title={editing ? t("idle_rules.edit") : t("idle_rules.add")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         forceRender

@@ -2,7 +2,7 @@ import { FC, lazy, Suspense, useMemo, useState } from "react";
 import { Alert, DatePicker, message, Empty, Segmented, Select, Spin } from "antd";
 import Layout, { Content } from "antd/es/layout/layout";
 import dayjs, { Dayjs } from "dayjs";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";

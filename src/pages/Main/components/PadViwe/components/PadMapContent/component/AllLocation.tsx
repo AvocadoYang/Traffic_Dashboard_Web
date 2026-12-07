@@ -93,7 +93,7 @@ const LocationPoint: React.FC<{
 
 const AllLocation: React.FC<{
   /** 目前沒用到, WebMapView 還有傳 */
-  mapRef?: RefObject<HTMLDivElement>;
+  mapRef?: RefObject<HTMLDivElement | null>;
 }> = () => {
   const { data } = useMap();
   const setTooltip = useSetAtom(tooltipProp);

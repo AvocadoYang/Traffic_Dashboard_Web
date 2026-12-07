@@ -1,12 +1,4 @@
-import {
-  array,
-  string,
-  object,
-  ValidationError,
-  number,
-  boolean,
-  date,
-} from "yup";
+import { z } from "zod";
 import {
   from,
   fromEventPattern,
@@ -18,57 +10,61 @@ import {
 import { useEffect, useState } from "react";
 import { io } from "./socketConnect";
 
-const stateSchema = object({
-  responseTime: date().optional().nullable(),
-  current: object({
-    AUTO_MODE: boolean().optional().nullable(),
-    COMPLETE: boolean().optional().nullable(),
-    FAULT: boolean().optional().nullable(),
-    PROCESS: boolean().optional().nullable(),
-    STANDBY: boolean().optional().nullable(),
+const stateSchema = z
+  .object({
+    responseTime: z.coerce.date().nullish(),
+    current: z
+      .object({
+        AUTO_MODE: z.boolean().nullish(),
+        COMPLETE: z.boolean().nullish(),
+        FAULT: z.boolean().nullish(),
+        PROCESS: z.boolean().nullish(),
+        STANDBY: z.boolean().nullish(),
+      })
+      .nullable()
+      .prefault({}),
+    error: z
+      .object({
+        MODULE_COMMUNICATION_FAILURE: z.boolean().nullish(),
+        REVERSE_BATTERY_CONNECTION: z.boolean().nullish(),
+        BATTERY_NOT_CONNECTED: z.boolean().nullish(),
+        SHORT_CIRCUIT: z.boolean().nullish(),
+        OVER_VOLTAGE: z.boolean().nullish(),
+        OVER_CURRENT: z.boolean().nullish(),
+        TOTAL_FAULT: z.boolean().nullish(),
+      })
+      .nullable()
+      .prefault({}),
+    other: z
+      .object({
+        INFRARED_IN_PLACE: z.boolean().nullish(),
+        COMPRESS: z.boolean().nullish(),
+        SCALING_FAILURE: z.boolean().nullish(),
+        REACH_OUT_CHARGE: z.boolean().nullish(),
+        RETURNING: z.boolean().nullish(),
+        IS_STRETCHING_OUT: z.boolean().nullish(),
+        RESET: z.boolean().nullish(),
+      })
+      .nullable()
+      .prefault({}),
   })
-    .optional()
-    .nullable(),
-  error: object({
-    MODULE_COMMUNICATION_FAILURE: boolean().optional().nullable(),
-    REVERSE_BATTERY_CONNECTION: boolean().optional().nullable(),
-    BATTERY_NOT_CONNECTED: boolean().optional().nullable(),
-    SHORT_CIRCUIT: boolean().optional().nullable(),
-    OVER_VOLTAGE: boolean().optional().nullable(),
-    OVER_CURRENT: boolean().optional().nullable(),
-    TOTAL_FAULT: boolean().optional().nullable(),
-  })
-    .optional()
-    .nullable(),
-  other: object({
-    INFRARED_IN_PLACE: boolean().optional().nullable(),
-    COMPRESS: boolean().optional().nullable(),
-    SCALING_FAILURE: boolean().optional().nullable(),
-    REACH_OUT_CHARGE: boolean().optional().nullable(),
-    RETURNING: boolean().optional().nullable(),
-    IS_STRETCHING_OUT: boolean().optional().nullable(),
-    RESET: boolean().optional().nullable(),
-  })
-    .optional()
-    .nullable(),
-})
-  .optional()
-  .nullable();
+  .nullable()
+  .prefault({});
 
-const schema = array(
-  object({
-    locationId: string().required(),
-    name: string().optional().nullable(),
-    description: string().optional().nullable(),
-    group: string().optional().nullable(),
-    disable: boolean().required(),
-    booker: string().optional().nullable(),
-    occupier: string().optional().nullable(),
-    isConnect: boolean().optional(),
-    ip: string().optional().nullable(),
-    port: number().required(),
-  }).optional()
-).required();
+const schema = z.array(
+  z.object({
+    locationId: z.string(),
+    name: z.string().nullish(),
+    description: z.string().nullish(),
+    group: z.string().nullish(),
+    disable: z.boolean(),
+    booker: z.string().nullish(),
+    occupier: z.string().nullish(),
+    isConnect: z.boolean().optional(),
+    ip: z.string().nullish(),
+    port: z.number(),
+  }),
+);
 
 const profiles$ = fromEventPattern(
   (next) => {
@@ -77,7 +73,7 @@ const profiles$ = fromEventPattern(
   },
   (next) => {
     io.off("charge-station-config", next);
-  }
+  },
 ).pipe(
   switchMap(async (msg: unknown) => {
     return msg as { [locationId: string]: Charge_Status_Info };
@@ -85,7 +81,7 @@ const profiles$ = fromEventPattern(
   // distinctUntilChanged(
   //   (prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)
   // ),
-  share()
+  share(),
 );
 
 export type ChargeStationResponseObj = {

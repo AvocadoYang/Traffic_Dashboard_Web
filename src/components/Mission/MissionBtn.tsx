@@ -8,7 +8,7 @@ import {
   StarOutlined,
 } from "@ant-design/icons";
 import { Button, Dropdown, Flex, message, Modal } from "antd";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useFavoriteMissions } from "./FavoriteMissionBar";
 import { useTranslation } from "react-i18next";
 import DialogMission from "./DialogMission";

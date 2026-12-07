@@ -135,7 +135,7 @@ const NewProjectModal: FC<{
             <Space orientation="vertical" style={{ width: "100%" }}>
               <Select
                 value={mapId}
-                loading={maps.isLoading}
+                loading={maps.isPending}
                 options={[
                   { value: ACTIVE_MAP, label: t("sim_v2.new.active_map") },
                   ...(maps.data ?? []).map((m) => ({

@@ -1,43 +1,42 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const collectionSchema = object({
-  name: string().optional().nullable(),
-  TitleBridgeLocs: array(
-    object({
-      missionType: string().required(),
-      Title: object({
-        id: string().required(),
-        name: string().required(),
-      })
-        .optional()
-        .nullable(),
-    }),
-  )
-    .optional()
-    .nullable(),
+const collectionSchema = z.object({
+  name: z.string().nullish(),
+  TitleBridgeLocs: z
+    .array(
+      z.object({
+        missionType: z.string(),
+        Title: z
+          .object({
+            id: z.string(),
+            name: z.string(),
+          })
+          .nullable(),
+      }),
+    )
+    .nullish(),
 
-  Dir: object({
-    id: string().required(),
-    yaw: number().required(),
-  })
-    .optional()
+  Dir: z
+    .object({
+      id: z.string(),
+      yaw: z.number(),
+    })
     .nullable(),
-}).required();
+});
 
 const getCollection = async (locId: string) => {
   const { data } = await client.get<unknown>(
     `api/setting/specific-shelf?locId=${locId}`,
   );
-  const validatedData = await collectionSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await collectionSchema.parseAsync(data);
   return validatedData;
 };
 
 const useSpecificShelf = (locId: string) => {
-  return useQuery(["specific-shelf"], {
+  return useQuery({
+    queryKey: ["specific-shelf"],
     queryFn: () => {
       return getCollection(locId);
     },

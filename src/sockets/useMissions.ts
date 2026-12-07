@@ -11,16 +11,7 @@ import {
   switchMap,
 } from "rxjs";
 import { isDefined, objectKeys } from "ts-extras";
-import {
-  array,
-  boolean,
-  date,
-  mixed,
-  number,
-  object,
-  string,
-  ValidationError,
-} from "yup";
+import { z } from "zod";
 import { InferObservableType } from "@/utils/globalType";
 import { io } from "./socketConnect";
 import { CancelReason, MissionStatus } from "@/types/mission";
@@ -46,43 +37,43 @@ const missionStatusMap = {
 } as const;
 
 const schema = () =>
-  object({
-    missions: array(
-      object({
-        amrId: string().optional().nullable(),
-        missionId: string().required(),
-        sub_name: string().required(),
-        full_name: array(string().optional()).required().nullable(),
-        category: array(string().optional()).required(),
-        missionType: mixed<keyof typeof missionTypeMap>()
-          .oneOf(objectKeys(missionTypeMap))
-          .required(),
-        missionStatus: mixed<keyof typeof missionStatusMap>()
-          .oneOf(objectKeys(missionStatusMap))
-          .required(),
-        manualMode: boolean().required(),
-        emergencyBtn: boolean().required(),
-        recoveryBtn: boolean().optional(),
-        warningIdList: array(number().optional()).optional(),
-        createdAt: date().required(),
-        assignedAt: date().optional(),
-        startedAt: date().optional(),
-        completedAt: date().optional(),
-        info: string().optional().nullable(),
-        cancelReason: number().optional().nullable(),
-        dispatchReason: number().optional().nullable(),
+  z.object({
+    missions: z.array(
+      z.object({
+        amrId: z.string().nullish(),
+        missionId: z.string(),
+        sub_name: z.string(),
+        full_name: z.array(z.string().optional()),
+        category: z.array(z.string().optional()),
+        missionType: z.custom<keyof typeof missionTypeMap>((v) =>
+          (objectKeys(missionTypeMap) as readonly unknown[]).includes(v),
+        ),
+        missionStatus: z.custom<keyof typeof missionStatusMap>((v) =>
+          (objectKeys(missionStatusMap) as readonly unknown[]).includes(v),
+        ),
+        manualMode: z.boolean(),
+        emergencyBtn: z.boolean(),
+        recoveryBtn: z.boolean().optional(),
+        warningIdList: z.array(z.number().optional()).optional(),
+        createdAt: z.coerce.date(),
+        assignedAt: z.coerce.date().optional(),
+        startedAt: z.coerce.date().optional(),
+        completedAt: z.coerce.date().optional(),
+        info: z.string().nullish(),
+        cancelReason: z.number().nullish(),
+        dispatchReason: z.number().nullish(),
         /** WAITING 任務在等什麼 */
-        message: string().optional().nullable(),
-        status: number().required(),
-        order: number().required(),
-        priority: number().required(),
+        message: z.string().nullish(),
+        status: z.number(),
+        order: z.number(),
+        priority: z.number(),
         /** 預計完成 / 開始時間 (毫秒), 後端估得出來才有 */
-        etaFinishAt: number().optional(),
-        etaStartAt: number().optional(),
-        etaApprox: boolean().optional(),
-      }).required()
-    ).required(),
-  }).required();
+        etaFinishAt: z.number().optional(),
+        etaStartAt: z.number().optional(),
+        etaApprox: z.boolean().optional(),
+      }),
+    ),
+  });
 
 export const missionReports$ = fromEventPattern(
   (next) => {
@@ -91,18 +82,18 @@ export const missionReports$ = fromEventPattern(
   },
   (next) => {
     io.off("mission", next);
-  }
+  },
 ).pipe(
   switchMap((msg) =>
     from(
       schema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
-          console.error("mission socket schema mismatch: ", err.value);
+          console.error("mission socket schema mismatch: ", err.issues);
           return undefined;
-        })
-    )
+        }),
+    ),
   ),
   filter(isDefined),
   map((e) => {
@@ -118,7 +109,7 @@ export const missionReports$ = fromEventPattern(
       missions,
     };
   }),
-  share()
+  share(),
 );
 
 export const useMissions = () => {
@@ -129,9 +120,7 @@ export const useMissions = () => {
     const sub = missionReports$
       .pipe(
         pluck("missions"),
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr)
-        )
+        distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
       )
       .subscribe((ms) => {
         setMissions(ms);
@@ -168,7 +157,7 @@ const activeRank = (mission: MissionInfo) =>
 /** 只回傳這台車正在執行的任務, 都結束後回 undefined */
 export const useActiveMission = (amrId: string) => {
   const [activeMission, setActiveMission] = useState<MissionInfo | undefined>(
-    undefined
+    undefined,
   );
 
   useEffect(() => {
@@ -184,9 +173,9 @@ export const useActiveMission = (amrId: string) => {
               .sort((a, b) => {
                 const rankDiff = activeRank(a) - activeRank(b);
                 return rankDiff !== 0 ? rankDiff : a.order - b.order;
-              })[0]
+              })[0],
         ),
-        distinctUntilChanged((a, b) => deepEqual(a, b))
+        distinctUntilChanged((a, b) => deepEqual(a, b)),
       )
       .subscribe(setActiveMission);
 

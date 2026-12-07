@@ -16,8 +16,8 @@ const isTooltipTarget = ({ areaType }: { areaType: string }) =>
 // 也持續提供給地圖上的點位圖示做「靠近游標時放大」的效果，因此不受
 // 「顯示點位提示」開關影響，一律即時計算。
 const useLocationHoverTooltip = (
-  mapRef: RefObject<HTMLDivElement>,
-  mapImageRef: RefObject<HTMLImageElement>,
+  mapRef: RefObject<HTMLDivElement | null>,
+  mapImageRef: RefObject<HTMLImageElement | null>,
   scale: number,
 ) => {
   const [, setHoverInfo] = useAtom(locationHoverInfo);

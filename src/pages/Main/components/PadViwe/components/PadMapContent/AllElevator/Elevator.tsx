@@ -248,7 +248,7 @@ const Elevator: FC<{
                 <Button
                   danger
                   block
-                  loading={resetMutation.isLoading}
+                  loading={resetMutation.isPending}
                   onClick={() => resetMutation.mutate()}
                 >
                   強制復歸

@@ -683,7 +683,7 @@ const MissionHistory: FC<{
 
   const {
     data: missions,
-    isLoading,
+    isPending: isLoading,
     error,
     refetch,
     isFetching,
@@ -1549,7 +1549,7 @@ const MissionHistory: FC<{
                 <Button
                   icon={<DownloadOutlined />}
                   disabled={!dateRange}
-                  loading={exportMutation.isLoading}
+                  loading={exportMutation.isPending}
                   onClick={() => exportMutation.mutate()}
                 >
                   {t("mission_history.export")}

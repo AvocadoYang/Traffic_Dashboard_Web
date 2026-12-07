@@ -51,7 +51,7 @@ const MapGroupPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data: groups, isLoading, isFetching, refetch } = useMapGroup();
+  const { data: groups, isPending: isLoading, isFetching, refetch } = useMapGroup();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<MapGroupName | null>(null);
@@ -326,7 +326,7 @@ const MapGroupPanel: FC = () => {
         }
         onCancel={close}
         onOk={submit}
-        confirmLoading={addMutation.isLoading || editMutation.isLoading}
+        confirmLoading={addMutation.isPending || editMutation.isPending}
         okText={t("utils.confirm")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

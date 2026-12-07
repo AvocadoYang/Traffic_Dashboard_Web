@@ -1,63 +1,67 @@
 import { useQuery } from "@tanstack/react-query";
-import { InferType, array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    robot_id: string().required(),
-    MissionTitleBridgeCategory: array(
-      object({
-        id: string().required(),
-        missionTitleId: string().required(),
-        categoryId: string().required(),
-        Category: object({
-          id: string().required(),
-          tagName: string().required(),
-          color: string().required(),
-        }).optional(),
-      })
-    ).required(),
-    Robot_types: object({
-      id: string().required(),
-      name: string().required(),
-      value: string().required(),
-    })
-      .required()
-      .nullable(),
+const schema = z
+  .array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      robot_id: z.string(),
+      MissionTitleBridgeCategory: z.array(
+        z.object({
+          id: z.string(),
+          missionTitleId: z.string(),
+          categoryId: z.string(),
+          Category: z.object({
+            id: z.string(),
+            tagName: z.string(),
+            color: z.string(),
+          }),
+        }),
+      ),
+      Robot_types: z.object({
+        id: z.string(),
+        name: z.string(),
+        value: z.string(),
+      }),
 
-    mission_slice: array(
-      object({
-        id: string().required(),
-        process_order: number().required(),
-        disable: boolean().required(),
-      })
-        .required()
+      mission_slice: z
+        .array(
+          z.object({
+            id: z.string(),
+            process_order: z.number(),
+            disable: z.boolean(),
+          }),
+        )
+        .optional(),
+      mission_folder: z
+        .object({
+          id: z.string().nullish(),
+          name: z.string().nullish(),
+        })
         .nullable()
-    ).optional(),
-    mission_folder: object({
-      id: string().optional().nullable(),
-      name: string().optional().nullable(),
-    })
-      .optional()
-      .nullable(),
-  }).required()
-);
+        .prefault({}),
+    }),
+  )
+  .optional();
 
 const getAllMissionTitle = async () => {
   const { data } = await client.get<unknown>(
-    "api/setting/all-mission-title-detail"
+    "api/setting/all-mission-title-detail",
   );
 
-  const parsed = await schema.validate(data, { stripUnknown: true });
+  const parsed = await schema.parseAsync(data);
   return parsed;
 };
 
-export type MTType = InferType<typeof schema>;
+export type MTType = z.infer<typeof schema>;
 
 const useAllMissionTitlesDetail = () => {
-  return useQuery(["all-mission-title-detail"], getAllMissionTitle);
+  return useQuery({
+    queryKey: ["all-mission-title-detail"],
+    queryFn: getAllMissionTitle,
+  });
 };
 
 export default useAllMissionTitlesDetail;

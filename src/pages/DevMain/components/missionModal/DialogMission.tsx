@@ -465,9 +465,9 @@ const DialogMission = () => {
           <IndustrialButton
             className="primary"
             onClick={submit}
-            loading={canSubmitMutation.isLoading}
+            loading={canSubmitMutation.isPending}
           >
-            {canSubmitMutation.isLoading ? "DEPLOYING..." : t("utils.submit")}
+            {canSubmitMutation.isPending ? "DEPLOYING..." : t("utils.submit")}
           </IndustrialButton>
         </ResponsiveFooter>
       }

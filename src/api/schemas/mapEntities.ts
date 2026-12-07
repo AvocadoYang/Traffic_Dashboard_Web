@@ -1,92 +1,90 @@
-import { array, boolean, lazy, mixed, number, object, string } from "yup";
+import { z } from "zod";
 
-export const locationSchema = object({
-  id: string().required(),
-  locationId: string().required(),
-  x: number().required(),
-  y: number().required(),
-  offset_x: number().required(),
-  offset_y: number().required(),
-  canRotate: boolean().required(),
-  rotate: number().required(),
-  areaType: string().required(),
-  ip: string().nullable().optional(),
+export const locationSchema = z.object({
+  id: z.string(),
+  locationId: z.string(),
+  x: z.number(),
+  y: z.number(),
+  offset_x: z.number(),
+  offset_y: z.number(),
+  canRotate: z.boolean(),
+  rotate: z.number(),
+  areaType: z.string(),
+  ip: z.string().nullish(),
   // 等待點: 屬於哪個作業區、排第幾個; 不是等待點時 wait_area_id 是 null
-  wait_area_id: string().nullable().optional(),
-  wait_order: number().optional(),
-  is_mir_waiting_point: boolean().nullable().optional(),
+  wait_area_id: z.string().nullish(),
+  wait_order: z.number().optional(),
+  is_mir_waiting_point: z.boolean().nullish(),
   // 待命區: 載著貨的車可不可以停進來
-  standby_accept_cargo: boolean().optional(),
-}).required();
+  standby_accept_cargo: z.boolean().optional(),
+});
 
-export const roadSchema = object({
-  id: string().required(),
-  roadId: string().required(),
-  roadType: mixed<"oneWayRoad" | "twoWayRoad">()
-    .oneOf(["oneWayRoad", "twoWayRoad"])
-    .required(),
-  spot1Id: string().required(),
-  spot2Id: string().required(),
-  x1: number().required(),
-  y1: number().required(),
-  disabled: boolean().required(),
-  priority: number().required(),
-  limit: boolean().required(),
-  x2: number().required(),
-  y2: number().required(),
-  validYawList: lazy((value) => {
-    if (typeof value === "string") return mixed<"*">().oneOf(["*"]).required();
-    return array(number().min(0).max(360).required()).required();
+export const roadSchema = z.object({
+  id: z.string(),
+  roadId: z.string(),
+  roadType: z.enum(["oneWayRoad", "twoWayRoad"]),
+  spot1Id: z.string(),
+  spot2Id: z.string(),
+  x1: z.number(),
+  y1: z.number(),
+  disabled: z.boolean(),
+  priority: z.number(),
+  limit: z.boolean(),
+  x2: z.number(),
+  y2: z.number(),
+  // "*" 代表任何角度, 否則是角度清單
+  validYawList: z.union([z.literal("*"), z.array(z.number().min(0).max(360))]),
+  tolerance: z.number().optional(),
+  cost: z.number().optional(),
+  inflationRadius: z.number().optional(),
+});
+
+export const zoneSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  backgroundColor: z.string(),
+  category: z.array(z.string()),
+  layer: z.string(),
+  lidar_front: z.boolean(),
+  lidar_back: z.boolean(),
+  disabled: z.boolean().optional(),
+  tagSetting: z
+    .object({
+      speed_limit: z.number().nullish(),
+      hight_limit: z.number().nullish(),
+      forbidden_car: z.array(z.string().optional()).optional(),
+      limitNum: z.number().nullish(),
+      view_available: z.number().nullish(),
+      elevator_id: z.string().nullish(),
+      splice_id: z.string().nullish(),
+    })
+    .prefault({}),
+  startPoint: z.object({
+    startX: z.number(),
+    startY: z.number(),
   }),
-  tolerance: number().optional(),
-  cost: number().optional(),
-  inflationRadius: number().optional(),
-}).required();
-
-export const zoneSchema = object({
-  id: string().required(),
-  name: string().required(),
-  backgroundColor: string().required(),
-  category: array(string().required()).required(),
-  layer: string().required(),
-  lidar_front: boolean().required(),
-  lidar_back: boolean().required(),
-  disabled: boolean().optional(),
-  tagSetting: object({
-    speed_limit: number().nullable(),
-    hight_limit: number().nullable(),
-    forbidden_car: array(string()),
-    limitNum: number().nullable(),
-    view_available: number().nullable(),
-    elevator_id: string().nullable(),
-    splice_id: string().nullable(),
-  }).optional(),
-  startPoint: object({
-    startX: number().required(),
-    startY: number().required(),
-  }).required(),
-  endPoint: object({
-    endX: number().required(),
-    endY: number().required(),
-  }).required(),
+  endPoint: z.object({
+    endX: z.number(),
+    endY: z.number(),
+  }),
 });
 
 /** 地圖標註: 畫在地圖上給人看的文字 / 框線, 座標是地圖座標 (公尺) */
-export const annotationSchema = object({
-  id: string().required(),
-  kind: mixed<"text" | "rect">().oneOf(["text", "rect"]).required(),
-  text: string().defined(),
-  x: number().required(),
-  y: number().required(),
-  x2: number().nullable().defined(),
-  y2: number().nullable().defined(),
-  fontSize: number().required(),
-  color: string().defined(),
-  backgroundColor: string().defined(),
-  borderColor: string().defined(),
-  fillColor: string().defined(),
-  borderWidth: number().required(),
+export const annotationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["text", "rect"]),
+  text: z.string(),
+  x: z.number(),
+  y: z.number(),
+  x2: z.number().nullable(),
+  y2: z.number().nullable(),
+  fontSize: z.number(),
+  color: z.string(),
+  backgroundColor: z.string(),
+  borderColor: z.string(),
+  fillColor: z.string(),
+  borderWidth: z.number(),
   // 舊版後端沒有這個欄位
-  rotation: number().default(0),
-  rev: string().required(),
-}).required();
+  rotation: z.number().optional().default(0),
+  rev: z.string(),
+});

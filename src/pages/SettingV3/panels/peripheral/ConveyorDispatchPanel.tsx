@@ -68,7 +68,7 @@ import {
 const ConveyorDispatchPanel: FC = () => {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
-  const { data: config, isLoading, isFetching, refetch } = usePlacementConfig();
+  const { data: config, isPending: isLoading, isFetching, refetch } = usePlacementConfig();
 
   if (isLoading || !config) return <Skeleton active />;
 
@@ -301,14 +301,14 @@ const RuleSection: FC<{
           <>
             <GhostButton
               title={t("conveyor_dispatch.move_up")}
-              disabled={idx <= 0 || reorderMutation.isLoading}
+              disabled={idx <= 0 || reorderMutation.isPending}
               onClick={() => move(r.id, -1)}
             >
               <ArrowUpOutlined />
             </GhostButton>
             <GhostButton
               title={t("conveyor_dispatch.move_down")}
-              disabled={idx === normalRules.length - 1 || reorderMutation.isLoading}
+              disabled={idx === normalRules.length - 1 || reorderMutation.isPending}
               onClick={() => move(r.id, 1)}
             >
               <ArrowDownOutlined />
@@ -404,7 +404,7 @@ const RuleSection: FC<{
         title={editing ? t("conveyor_dispatch.edit_rule") : t("conveyor_dispatch.add_rule")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={640}

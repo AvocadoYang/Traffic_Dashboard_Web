@@ -1,26 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const versionSchema = array(
-  object({
-    id: string().required(),
-    createAt: string().required(),
-    dbPath: string().required(),
-  }).optional(),
-).optional();
+const versionSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      createAt: z.string(),
+      dbPath: z.string(),
+    }),
+  )
+  .optional();
 
 const getVersion = async () => {
   const { data } = await client.get<unknown>("api/setting/backup-file");
 
-  const validatedData = await versionSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await versionSchema.parseAsync(data);
   return validatedData;
 };
 
 const useVersion = () => {
-  return useQuery(["version"], getVersion);
+  return useQuery({ queryKey: ["version"], queryFn: getVersion });
 };
 
 export default useVersion;

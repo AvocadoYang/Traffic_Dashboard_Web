@@ -9,31 +9,37 @@ import {
 } from "rxjs";
 import { io } from "./socketConnect";
 import { isDefined } from "ts-extras";
-import { boolean, object, string, ValidationError } from "yup";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 
 // --- Schema definition ---
 const schema = () =>
-  object({
-    right: object({
-      isMLMI01Idle: boolean().optional().nullable(),
-      isMLFI01Idle: boolean().optional().nullable(),
-      isMLMI01Auto: boolean().optional().nullable(),
-      isMLFI01Auto: boolean().optional().nullable(),
-      isMLO01Auto: boolean().optional().nullable(),
-      isMLMI01Empty: boolean().optional().nullable(),
-      isMLFI01Empty: boolean().optional().nullable(),
-      isMLO01Empty: boolean().optional().nullable(),
-    }).nullable(),
-    left: object({
-      isMLMI02Idle: boolean().optional().nullable(),
-      isMLFI02Idle: boolean().optional().nullable(),
-      isMLMI02Auto: boolean().optional().nullable(),
-      isMLFI02Auto: boolean().optional().nullable(),
-      isMLMI02Empty: boolean().optional().nullable(),
-      isMLFI02Empty: boolean().optional().nullable(),
-    }).nullable(),
-    side: string().required(), // "left" | "right"
+  z.object({
+    right: z
+      .object({
+        isMLMI01Idle: z.boolean().nullish(),
+        isMLFI01Idle: z.boolean().nullish(),
+        isMLMI01Auto: z.boolean().nullish(),
+        isMLFI01Auto: z.boolean().nullish(),
+        isMLO01Auto: z.boolean().nullish(),
+        isMLMI01Empty: z.boolean().nullish(),
+        isMLFI01Empty: z.boolean().nullish(),
+        isMLO01Empty: z.boolean().nullish(),
+      })
+      .nullable()
+      .prefault({}),
+    left: z
+      .object({
+        isMLMI02Idle: z.boolean().nullish(),
+        isMLFI02Idle: z.boolean().nullish(),
+        isMLMI02Auto: z.boolean().nullish(),
+        isMLFI02Auto: z.boolean().nullish(),
+        isMLMI02Empty: z.boolean().nullish(),
+        isMLFI02Empty: z.boolean().nullish(),
+      })
+      .nullable()
+      .prefault({}),
+    side: z.string(), // "left" | "right"
   });
 
 // --- Shared observable for all elevator events ---
@@ -44,21 +50,21 @@ const elevator$ = fromEventPattern(
   },
   (next) => {
     io.off("elevator-signal", next);
-  }
+  },
 ).pipe(
   switchMap((msg) =>
     from(
       schema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
-          console.error("elevator socket schema mismatch: ", err.value);
+          console.error("elevator socket schema mismatch: ", err.issues);
           return undefined;
-        })
-    )
+        }),
+    ),
   ),
   filter(isDefined),
-  share()
+  share(),
 );
 
 // --- Type definitions ---
@@ -91,7 +97,7 @@ export const useRightElevatorSignal = () => {
       .pipe(
         filter((msg) => msg.side === "right" && !!msg.right),
         map((msg) => msg.right),
-        distinctUntilChanged()
+        distinctUntilChanged(),
       )
       .subscribe((right) => {
         setElevator(right);
@@ -111,7 +117,7 @@ export const useLeftElevatorSignal = () => {
       .pipe(
         filter((msg) => msg.side === "left" && !!msg.left),
         map((msg) => msg.left),
-        distinctUntilChanged()
+        distinctUntilChanged(),
       )
       .subscribe((left) => {
         setElevator(left);

@@ -77,7 +77,7 @@ const TagPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useCategory();
+  const { data, isPending: isLoading, isFetching, refetch } = useCategory();
   const [editing, setEditing] = useState<TagRow | null>(null);
 
   const rows = (data ?? []) as TagRow[];
@@ -226,7 +226,7 @@ const TagPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={() => addMutation.mutate()}
-            disabled={addMutation.isLoading}
+            disabled={addMutation.isPending}
           >
             <PlusOutlined />
             {t("utils.add")}
@@ -303,7 +303,7 @@ const TagPanel: FC = () => {
         title={`${t("utils.edit")} — ${editing?.tagName ?? ""}`}
         onCancel={() => setEditing(null)}
         onOk={submit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

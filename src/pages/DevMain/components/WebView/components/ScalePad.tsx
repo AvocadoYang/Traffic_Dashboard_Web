@@ -191,7 +191,7 @@ const ScalePad = () => {
                   if (scale === scaleValue) return;
                   sendSetScale.mutate(scaleValue);
                 }}
-                loading={sendSetScale.isLoading && scaleValue === scale}
+                loading={sendSetScale.isPending && scaleValue === scale}
               >
                 x{scaleValue}
               </StyledButton>

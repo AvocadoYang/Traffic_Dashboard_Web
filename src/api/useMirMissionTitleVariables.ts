@@ -1,20 +1,20 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  mission_title_id: string().required(),
-  variables: array(
-    object({
-      name: string().required(),
-      value_type: string().required(),
-      is_location: boolean().required(),
-      fields: array(string().required()).required(),
-      slice_types: array(string().required()).required(),
-    }).required(),
-  ).required(),
-}).required();
+const schema = z.object({
+  mission_title_id: z.string(),
+  variables: z.array(
+    z.object({
+      name: z.string(),
+      value_type: z.string(),
+      is_location: z.boolean(),
+      fields: z.array(z.string()),
+      slice_types: z.array(z.string()),
+    }),
+  ),
+});
 
 export type MirTitleVariable = {
   name: string;
@@ -35,7 +35,7 @@ const getMirTitleVariables = async (missionTitleId: string) => {
     "api/setting/mir-mission-variables",
     { params: { missionTitleId } },
   );
-  const parsed = await schema.validate(data, { stripUnknown: true });
+  const parsed = await schema.parseAsync(data);
   return parsed.variables as MirTitleVariable[];
 };
 

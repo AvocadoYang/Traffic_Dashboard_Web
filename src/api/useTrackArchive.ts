@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
 
 /**
@@ -57,7 +57,7 @@ export const useTrackReplay = (range: TrackRange | null) =>
       return data;
     },
     staleTime: 60_000,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   });
 
 export const useTrackHeat = (range: TrackRange | null, cell: number) =>
@@ -70,7 +70,7 @@ export const useTrackHeat = (range: TrackRange | null, cell: number) =>
       return data;
     },
     staleTime: 60_000,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   });
 
 /** 回放時間軸上的事件 (後端 /api/amr/track-events): 告警、警告、急停、斷線、定位失準、換 AP */
@@ -88,7 +88,7 @@ export const useTrackEvents = (range: TrackRange | null) =>
       return data;
     },
     staleTime: 60_000,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
     // 舊版後端沒有這支 API: 沒事件就好, 回放照常
     retry: false,
   });
@@ -142,7 +142,7 @@ export const useTrackCarry = (range: TrackRange | null) =>
       return data;
     },
     staleTime: 60_000,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
     // 舊版後端沒有這支 API: 沒有貨物 / 任務資訊就好, 回放照常
     retry: false,
   });

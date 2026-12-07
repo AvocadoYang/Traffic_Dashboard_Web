@@ -250,7 +250,7 @@ type Tab = "fleet" | "user";
 const Achievements: FC = () => {
   const { t } = useTranslation();
   const item = useItemText();
-  const { data, isLoading } = useAchievements();
+  const { data, isPending: isLoading } = useAchievements();
   const { data: report } = useDailyReport();
   const [tab, setTab] = useState<Tab>("fleet");
 

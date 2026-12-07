@@ -51,9 +51,9 @@ const Circle = styled.div`
 `;
 
 const ZoneIconHint: FC<{
-  mapWrapRef: RefObject<HTMLDivElement>;
-  mapRef: RefObject<HTMLDivElement>;
-  mapImageRef: RefObject<HTMLDivElement>;
+  mapWrapRef: RefObject<HTMLDivElement | null>;
+  mapRef: RefObject<HTMLDivElement | null>;
+  mapImageRef: RefObject<HTMLDivElement | null>;
   scale: number;
   isDragging: boolean;
 }> = ({ mapWrapRef, mapRef, mapImageRef, scale, isDragging }) => {

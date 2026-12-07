@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
-import { array, object, string, boolean, number, InferType } from "yup";
+import { z } from "zod";
 import { Fork_Action } from "@/types/forkAction";
 import { Mir_Action_Slice } from "@/types/mirAction";
 
 const getRelateTask = async (key: string) => {
-  const { data } = await client.post<unknown>(
-    "api/setting/relative-task-mir",
-    {
-      key,
-    }
-  );
+  const { data } = await client.post<unknown>("api/setting/relative-task-mir", {
+    key,
+  });
 
   return data as Mir_Action_Slice[];
 };
@@ -25,7 +22,7 @@ const useTaskMir = (key: string) => {
       if (!data) return [];
       const newData = [...data];
       return newData.sort(
-        (a, b) => (a?.process_order || 0) - (b?.process_order || 0)
+        (a, b) => (a?.process_order || 0) - (b?.process_order || 0),
       );
     },
     staleTime: Infinity,

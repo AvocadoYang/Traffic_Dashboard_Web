@@ -201,7 +201,7 @@ const MapDataTransfer: FC<{
         onOk={() => exportMutation.mutate()}
         okText={t("map_transfer.download")}
         okButtonProps={{ disabled: !exportMapId }}
-        confirmLoading={exportMutation.isLoading}
+        confirmLoading={exportMutation.isPending}
       >
         <Flex vertical gap={12}>
           <Select
@@ -240,7 +240,7 @@ const MapDataTransfer: FC<{
             : t("map_transfer.import")
         }
         okButtonProps={{ disabled: nothingToImport }}
-        confirmLoading={importMutation.isLoading}
+        confirmLoading={importMutation.isPending}
       >
         <Flex vertical gap={12}>
           <Select
@@ -268,7 +268,7 @@ const MapDataTransfer: FC<{
             >
               <Button
                 icon={<UploadOutlined />}
-                loading={previewMutation.isLoading}
+                loading={previewMutation.isPending}
                 disabled={!importMapId}
               >
                 {t("mission_transfer.pick_file")}

@@ -48,7 +48,7 @@ import {
  */
 const WorkAreaPanel: FC = () => {
   const { t } = useTranslation();
-  const { data: config, isLoading, isFetching, refetch } = useWorkAreaConfig();
+  const { data: config, isPending: isLoading, isFetching, refetch } = useWorkAreaConfig();
 
   if (isLoading || !config) return <Skeleton active />;
 
@@ -282,7 +282,7 @@ const AreaSection: FC<{
         title={editing ? t("work_areas.edit_area") : t("work_areas.add_area")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         forceRender

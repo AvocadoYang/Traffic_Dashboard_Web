@@ -74,7 +74,7 @@ import {
 const GroupPickPlacePanel: FC = () => {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
-  const { data: config, isLoading } = usePlacementConfig();
+  const { data: config, isPending: isLoading } = usePlacementConfig();
 
   if (isLoading || !config) return <Skeleton active />;
 
@@ -444,7 +444,7 @@ const GroupEditor: FC<{
         <SolidButton
           disabled={
             (!changed && !!group?.policy) ||
-            saveMutation.isLoading ||
+            saveMutation.isPending ||
             (!!draft.heightKey && !draft.maxHeight)
           }
           onClick={() => saveMutation.mutate(draft)}
@@ -459,7 +459,7 @@ const GroupEditor: FC<{
             cancelText={t("utils.cancel")}
             onConfirm={() => removeMutation.mutate()}
           >
-            <DangerButton disabled={removeMutation.isLoading}>
+            <DangerButton disabled={removeMutation.isPending}>
               <DeleteOutlined />
               {t("group_pick_place.remove_policy")}
             </DangerButton>
@@ -497,7 +497,7 @@ const PointsSection: FC<{
 }> = ({ group, lanes, matchKeys, messageApi }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: points, isLoading } = useGroupPoints(group.id);
+  const { data: points, isPending: isLoading } = useGroupPoints(group.id);
   const [selected, setSelected] = useState<string[]>([]);
   const [loadPriority, setLoadPriority] = useState<number | null>(null);
   const [offloadPriority, setOffloadPriority] = useState<number | null>(null);
@@ -603,7 +603,7 @@ const PointsSection: FC<{
     },
   ];
 
-  const busy = count === 0 || mutation.isLoading;
+  const busy = count === 0 || mutation.isPending;
 
   const priorityControl = (
     field: "loadPriority" | "offloadPriority",

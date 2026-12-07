@@ -1,16 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { object, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  is_active: boolean().required(),
-}).optional();
+const schema = z.object({
+  is_active: z.boolean(),
+});
 
 const getData = async () => {
   const { data } = await client.get<unknown>("api/corning/elevator-mission");
-  const validatedData = await schema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 

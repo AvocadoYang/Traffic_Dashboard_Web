@@ -243,7 +243,7 @@ const MirMissionTableSelect = ({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useAllMirMission();
+  const { data, isPending: isLoading } = useAllMirMission();
 
   const filterMissionData = useMemo(
     () =>

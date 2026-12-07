@@ -30,7 +30,7 @@ const MissionDetailModal: FC<{
   onClose: () => void;
 }> = ({ missionId, onClose }) => {
   const { t } = useTranslation();
-  const { data: mission, isLoading } = useMissionDetail(missionId);
+  const { data: mission, isPending: isLoading } = useMissionDetail(missionId);
 
   const canceled =
     mission &&
