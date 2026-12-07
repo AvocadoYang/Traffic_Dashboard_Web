@@ -367,9 +367,21 @@ type SelectMissionT = {
   status?: string;
 };
 
-const defaultOpenColumn = ["amrId", "missionStatus", "taskInfo", "eta"];
+const defaultOpenColumn = ["amrId", "missionStatus", "taskInfo", "eta", "replayDetail"];
 
-const MissionTable = () => {
+/**
+ * 車隊回放用: 不看即時的任務, 改列出回放這段時間的任務 (同一張表、同樣的欄位)。
+ * 沒有刪除 / 歷史按鈕, 點一列跳到那個任務開始的時間, 「詳情」開任務詳情。
+ */
+export type MissionTableReplay = {
+  missions: MissionInfo[];
+  /** 回放現在這一刻正在跑的任務 (整列標色) */
+  activeIds: Set<string>;
+  onRowClick: (m: MissionInfo) => void;
+  onDetail: (missionId: string) => void;
+};
+
+const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
   const { t } = useTranslation();
   const can = usePermission();
   const isDark = useAtomValue(darkMode);
@@ -379,7 +391,8 @@ const MissionTable = () => {
   const [selectionType] = useState<"checkbox" | "radio">("checkbox");
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [selectInfo, setSelectInfo] = useState<MissionInfo[]>([]);
-  const { missions } = useMissions();
+  const live = useMissions();
+  const missions = replay ? replay.missions : live.missions;
   const [isMobile, setIsMobile] = useState(window.innerWidth < 767);
   const [, setWindowHeight] = useState(window.innerHeight);
   const [isOpenMissionHistory, setIsOpenMissionHistory] = useState(false);
@@ -460,7 +473,7 @@ const MissionTable = () => {
           </Tooltip>
         );
       },
-      filters: name?.amrs.map((amrInfo) => ({
+      filters: name?.amrs?.map((amrInfo) => ({
         text: `${amrInfo.amrId}`,
         value: `${amrInfo.amrId}`,
       })),
@@ -617,7 +630,27 @@ const MissionTable = () => {
       ),
     },
   ];
+  if (replay) {
+    allColumns.push({
+      title: "",
+      key: "replayDetail",
+      width: 56,
+      render: (_: unknown, record: MissionInfo) => (
+        <a
+          role="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            replay.onDetail(record.missionId);
+          }}
+        >
+          {t("fleet_replay.mission_detail")}
+        </a>
+      ),
+    });
+  }
   const columns = allColumns.filter((item) => {
+    // 回放: 預估完成時間沒意義 (任務已經過去了)
+    if (replay && item.key === "eta") return false;
     if (!isMobile) return true;
     return item.key !== "taskInfo";
   });
@@ -682,7 +715,7 @@ const MissionTable = () => {
     deleteMissionMutation.mutate(convertArr);
   };
 
-  if (!missions || !name?.amrs)
+  if (!missions || (!replay && !name?.amrs))
     return (
       <div
         style={{
@@ -706,14 +739,16 @@ const MissionTable = () => {
         },
       }}
     >
+      {!replay && (
       <MissionHistory
         isOpenMissionHistory={isOpenMissionHistory}
         setIsOpenMissionHistory={setIsOpenMissionHistory}
       />
+      )}
 
       <ButtonWrapper>
         <Flex gap={8} align="flex-start" wrap>
-          {can("mission.cancel") && (
+          {!replay && can("mission.cancel") && (
             <IndustrialButton
               className="delete-btn"
               onClick={handleDeleteMission}
@@ -724,6 +759,7 @@ const MissionTable = () => {
               {t("utils.delete")} ({selectInfo.length})
             </IndustrialButton>
           )}
+          {!replay && (
           <IndustrialButton
             className="history-btn"
             onClick={openHistory}
@@ -731,6 +767,7 @@ const MissionTable = () => {
           >
             {t("mission_history.open")}
           </IndustrialButton>
+          )}
 
           <IndustrialButton
             className="history-btn"
@@ -766,12 +803,25 @@ const MissionTable = () => {
         <Table
           columns={newColumns}
           style={{ width: "100%" }}
-          rowSelection={{
-            type: selectionType,
-            ...rowSelection,
-          }}
+          rowSelection={
+            replay
+              ? undefined
+              : {
+                  type: selectionType,
+                  ...rowSelection,
+                }
+          }
+          onRow={
+            replay
+              ? (record) => ({
+                  onClick: () => replay.onRowClick(record),
+                  style: { cursor: "pointer" },
+                })
+              : undefined
+          }
+          rowClassName={(record) => (replay?.activeIds.has(record.missionId) ? "replay-active-row" : "")}
           dataSource={
-            missions
+            [...missions]
               .sort((a, b) => {
                 const isCompleteA = a.missionStatus === "completed";
                 const isCompleteB = b.missionStatus === "completed";
@@ -780,7 +830,7 @@ const MissionTable = () => {
                   MISSION_SORT.indexOf(b.missionStatus as string);
                 if (typeDiff !== 0) return typeDiff;
                 if (isCompleteA && isCompleteB) {
-                  return b.createdAt.getTime() - a.createdAt.getTime();
+                  return (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
                 }
                 if (!isCompleteA && !isCompleteB) {
                   return a.order - b.order;
