@@ -101,7 +101,9 @@ const getLocations = async () => {
   return result;
 };
 const useLocation = () => {
-  return useQuery(["locations"], getLocations, {
+  return useQuery({
+    queryKey: ["locations"],
+    queryFn: getLocations,
     refetchInterval: 3000,
   });
 };

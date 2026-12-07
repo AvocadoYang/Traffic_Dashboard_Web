@@ -15,7 +15,8 @@ const getSim = async () => {
 };
 
 const useSimulateScript = () => {
-  return useQuery(["simulate-script"], {
+  return useQuery({
+    queryKey: ["simulate-script"],
     queryFn: () => {
       return getSim();
     },

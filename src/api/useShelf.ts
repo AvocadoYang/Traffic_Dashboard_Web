@@ -62,7 +62,7 @@ const getShelves = async () => {
 };
 
 const useShelf = () => {
-  return useQuery(["shelf"], getShelves);
+  return useQuery({ queryKey: ["shelf"], queryFn: getShelves });
 };
 
 export type ShelfType = z.infer<typeof shelfSchema>;

@@ -30,7 +30,8 @@ const getData = async () => {
 };
 
 const useCustomCargoFormat = () => {
-  return useQuery(["custom-cargo-format"], {
+  return useQuery({
+    queryKey: ["custom-cargo-format"],
     queryFn: () => {
       return getData();
     },

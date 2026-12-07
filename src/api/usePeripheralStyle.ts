@@ -28,9 +28,10 @@ const getData = async (peripheralType: string | null) => {
 };
 
 const usePeripheralStyle = (peripheralType: string | null) => {
-  return useQuery(["peripheral-style", peripheralType], () =>
-    getData(peripheralType),
-  );
+  return useQuery({
+    queryKey: ["peripheral-style", peripheralType],
+    queryFn: () => getData(peripheralType),
+  });
 };
 
 export type PeripheralStyle = {

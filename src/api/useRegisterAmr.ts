@@ -27,7 +27,7 @@ const getRegisterAmr = async () => {
 };
 
 const useRegisterAmr = () => {
-  return useQuery(["all-register-amr"], getRegisterAmr);
+  return useQuery({ queryKey: ["all-register-amr"], queryFn: getRegisterAmr });
 };
 
 export default useRegisterAmr;

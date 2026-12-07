@@ -21,7 +21,7 @@ const getShelvesInfo = async () => {
 };
 
 const useShelvesInfo = () => {
-  return useQuery(["t123est"], getShelvesInfo);
+  return useQuery({ queryKey: ["t123est"], queryFn: getShelvesInfo });
 };
 
 export default useShelvesInfo;

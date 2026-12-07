@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import client from "@/api/axiosClient";
 import type { LogCategory } from "./diagnosticOptions";
@@ -39,7 +39,7 @@ const useDiagnosticEstimate = (hours: number, logs?: LogCategory[]) =>
       );
       return schema.parseAsync(data);
     },
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
     retry: false,
   });
 

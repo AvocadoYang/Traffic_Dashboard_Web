@@ -39,7 +39,7 @@ const ContainerTablePanel: FC = () => {
   const { t } = useTranslation();
   const isNarrow = useIsNarrow();
 
-  const { data, isLoading, isFetching, refetch } = useContainerLocation();
+  const { data, isPending: isLoading, isFetching, refetch } = useContainerLocation();
   // 滑過清單時在地圖上標出那個點位
   const setTooltip = useSetAtom(tooltipProp);
 

@@ -26,7 +26,8 @@ const getRobot = async () => {
 };
 
 const useScriptRobot = () => {
-  return useQuery(["script-robot"], {
+  return useQuery({
+    queryKey: ["script-robot"],
     queryFn: () => {
       return getRobot();
     },

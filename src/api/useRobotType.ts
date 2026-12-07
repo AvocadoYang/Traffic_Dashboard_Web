@@ -27,7 +27,8 @@ const getRobot = async () => {
 };
 
 const useRobotType = () => {
-  return useQuery(["robot-type"], {
+  return useQuery({
+    queryKey: ["robot-type"],
     queryFn: () => {
       return getRobot();
     },

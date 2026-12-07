@@ -75,7 +75,7 @@ const RedispatchModal: FC<{
             <Button onClick={onClose}>{t("utils.cancel")}</Button>
             <Button
               type="primary"
-              loading={mutation.isLoading}
+              loading={mutation.isPending}
               onClick={() => mutation.mutate()}
             >
               {t("mission_history.redispatch")}

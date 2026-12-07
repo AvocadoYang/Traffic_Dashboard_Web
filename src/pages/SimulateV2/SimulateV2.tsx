@@ -234,7 +234,7 @@ const SimulateV2Page: FC = () => {
         </EmptyCard>
       </Center>
     );
-  } else if (projects.isLoading || session.busy === "open") {
+  } else if (projects.isPending || session.busy === "open") {
     body = (
       <Center>
         <Spin />
@@ -269,7 +269,7 @@ const SimulateV2Page: FC = () => {
       <Body>
         <ProjectBar
           projects={list}
-          loading={projects.isLoading}
+          loading={projects.isPending}
           saving={session.busy === "save"}
           onSwitch={(id) => id !== project?.id && guard(() => void open(id))}
           onAction={onAction}

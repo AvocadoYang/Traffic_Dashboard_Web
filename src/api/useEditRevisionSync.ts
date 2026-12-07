@@ -50,7 +50,7 @@ const useEditRevisionSync = () => {
     queryKey: ["edit-revision"],
     queryFn: getEditRevision,
     retry: false,
-    refetchInterval: (_data, query) =>
+    refetchInterval: (query) =>
       query.state.status === "error" ? POLL_AFTER_ERROR_MS : POLL_MS,
   });
 

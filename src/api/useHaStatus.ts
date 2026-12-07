@@ -55,7 +55,9 @@ const getHaStatus = async (): Promise<HaStatus> => {
 // HA 沒開的環境（REDUNDANCY: false）打這支 API 也只會拿到 { redundancy: false, role }，
 // 不會出錯，所以不需要額外用 enabled 去擋，直接讓元件自己依 redundancy 決定要不要畫。
 const useHaStatus = () =>
-  useQuery(["ha-status"], getHaStatus, {
+  useQuery({
+    queryKey: ["ha-status"],
+    queryFn: getHaStatus,
     refetchInterval: 3000,
   });
 

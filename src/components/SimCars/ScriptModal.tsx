@@ -38,7 +38,8 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
   const [form] = Form.useForm<{ name: string }>();
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
-  const { data, refetch } = useQuery(["simulate-all-script"], {
+  const { data, refetch } = useQuery({
+    queryKey: ["simulate-all-script"],
     queryFn: async () => {
       const res = await client.get<unknown>("api/simulate/all-script");
       return schema.parseAsync(res.data);
@@ -108,7 +109,7 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
             <Button
               type="primary"
               onClick={() => changeMutation.mutate(r.id)}
-              loading={changeMutation.isLoading}
+              loading={changeMutation.isPending}
             >
               {t("sim.select_script.using_this")}
             </Button>
@@ -117,7 +118,7 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
             variant="filled"
             danger
             onClick={() => deleteMutation.mutate(r.id)}
-            loading={deleteMutation.isLoading}
+            loading={deleteMutation.isPending}
           >
             {t("utils.delete")}
           </Button>
@@ -151,7 +152,7 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
                 type="primary"
                 htmlType="submit"
                 icon={<PlusOutlined />}
-                loading={createMutation.isLoading}
+                loading={createMutation.isPending}
               />
             </Form.Item>
             <Tooltip title={t("sim.select_script.info")}>

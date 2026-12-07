@@ -51,7 +51,8 @@ const getBECS = async () => {
 };
 
 export const useBECS = () => {
-  return useQuery(["BECS"], {
+  return useQuery({
+    queryKey: ["BECS"],
     queryFn: () => {
       return getBECS();
     },
@@ -59,7 +60,8 @@ export const useBECS = () => {
 };
 
 const useBLCS = () => {
-  return useQuery(["BLCS"], {
+  return useQuery({
+    queryKey: ["BLCS"],
     queryFn: () => {
       return getBLCS();
     },

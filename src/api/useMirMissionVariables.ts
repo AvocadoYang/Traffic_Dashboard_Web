@@ -33,11 +33,13 @@ const getMirMissionVariables = async (amrId: string, missionName: string) => {
 
 // 每次都向 MiR 即時查，任務在 MiR 上被改過也能拿到最新的變數
 const useMirMissionVariables = (amrId?: string, missionName?: string) => {
-  return useQuery(
-    ["mir-mission-variables", amrId, missionName],
-    () => getMirMissionVariables(amrId ?? "", missionName ?? ""),
-    { enabled: !!amrId && !!missionName, retry: false, staleTime: 0 },
-  );
+  return useQuery({
+    queryKey: ["mir-mission-variables", amrId, missionName],
+    queryFn: () => getMirMissionVariables(amrId ?? "", missionName ?? ""),
+    enabled: !!amrId && !!missionName,
+    retry: false,
+    staleTime: 0,
+  });
 };
 
 export default useMirMissionVariables;

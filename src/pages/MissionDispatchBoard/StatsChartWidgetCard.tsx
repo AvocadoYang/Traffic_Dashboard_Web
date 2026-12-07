@@ -95,7 +95,7 @@ const StatsChartWidgetCard: FC<{
 }> = ({ widget, editMode, onEdit, onDelete, onResizeEnd }) => {
   const { t } = useTranslation();
   const metric = widget.chartConfig?.metric;
-  const { data: result, isLoading } = useDispatchWidgetStats(
+  const { data: result, isPending: isLoading } = useDispatchWidgetStats(
     widget.chartConfig ?? undefined,
   );
 

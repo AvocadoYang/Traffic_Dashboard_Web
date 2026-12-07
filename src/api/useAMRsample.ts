@@ -34,7 +34,7 @@ const getAmrs = async () => {
 };
 
 const useAMRsample = () => {
-  return useQuery(["amr-sample"], getAmrs);
+  return useQuery({ queryKey: ["amr-sample"], queryFn: getAmrs });
 };
 export type ASType = z.infer<typeof schema>;
 export default useAMRsample;

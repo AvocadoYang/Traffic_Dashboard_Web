@@ -59,8 +59,8 @@ const ImportMapConfigModal: FC<{
           <Button
             type="primary"
             onClick={handleImport}
-            disabled={!selectedScriptId || importMutation.isLoading}
-            loading={importMutation.isLoading}
+            disabled={!selectedScriptId || importMutation.isPending}
+            loading={importMutation.isPending}
           >
             {t("import_map.import")}
           </Button>

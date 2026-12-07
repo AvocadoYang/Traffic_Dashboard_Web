@@ -80,7 +80,7 @@ const MirMissionPanel: FC = () => {
   const queryClient = useQueryClient();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { data, isLoading, isFetching } = useAllMirMission();
+  const { data, isPending: isLoading, isFetching } = useAllMirMission();
 
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Selected | null>(null);
@@ -269,11 +269,11 @@ const MirMissionPanel: FC = () => {
 
         <Toolbar>
           <SolidButton
-            disabled={!selected || queueMutation.isLoading}
+            disabled={!selected || queueMutation.isPending}
             onClick={() => selected && queueMutation.mutate(selected)}
           >
             <SendOutlined />
-            {queueMutation.isLoading
+            {queueMutation.isPending
               ? t("main.mir_mission_panel.queue_button_loading")
               : t("main.mir_mission_panel.queue_button")}
           </SolidButton>

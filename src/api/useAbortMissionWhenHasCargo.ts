@@ -22,5 +22,8 @@ const getData = async () => {
 };
 
 export const useAbortMissionWhenHasCargo = () => {
-  return useQuery(["abort-mission-when-has-cargo"], getData);
+  return useQuery({
+    queryKey: ["abort-mission-when-has-cargo"],
+    queryFn: getData,
+  });
 };

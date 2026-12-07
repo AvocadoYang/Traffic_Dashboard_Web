@@ -32,7 +32,8 @@ const getName = async () => {
 };
 
 const useName = () => {
-  return useQuery(["all-amr-name"], {
+  return useQuery({
+    queryKey: ["all-amr-name"],
     queryFn: () => {
       return getName();
     },

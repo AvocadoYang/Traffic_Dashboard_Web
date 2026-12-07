@@ -25,11 +25,9 @@ const getData = async (locationId: string) => {
 };
 
 export const useOneConveyorMockConfig = (locationId: string) => {
-  return useQuery(
-    ["mock-conveyor-config", locationId],
-    () => getData(locationId),
-    {
-      enabled: !!locationId,
-    },
-  );
+  return useQuery({
+    queryKey: ["mock-conveyor-config", locationId],
+    queryFn: () => getData(locationId),
+    enabled: !!locationId,
+  });
 };

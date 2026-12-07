@@ -20,7 +20,8 @@ const getCategory = async () => {
 };
 
 const useCategory = () => {
-  return useQuery(["all-category"], {
+  return useQuery({
+    queryKey: ["all-category"],
     queryFn: () => {
       return getCategory();
     },

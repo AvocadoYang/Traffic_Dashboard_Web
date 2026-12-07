@@ -14,7 +14,8 @@ const schema = z.object({
  * 還沒拿到 (或拿失敗) 時一律當成不顯示, 案場畫面不會先閃出按鈕。
  */
 const useUiConfig = () => {
-  const { data, isLoading } = useQuery(["ui-config"], {
+  const { data, isPending: isLoading } = useQuery({
+    queryKey: ["ui-config"],
     queryFn: async () => {
       const res = await client.get<unknown>("api/simulate/ui-config");
       return schema.parseAsync(res.data);

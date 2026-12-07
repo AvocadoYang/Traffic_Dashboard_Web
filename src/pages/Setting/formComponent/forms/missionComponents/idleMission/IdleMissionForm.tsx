@@ -142,10 +142,10 @@ const IdleMissionForm: FC = () => {
   const { data: name } = useName();
   const { data: missionTitle } = useAllMissionTitles();
   const [messageApi, contextHolder] = message.useMessage();
-  const { data: idleLocSelect, isLoading } = useQuery(
-    ["idle-task-selection"],
-    getIdleSelect,
-  );
+  const { data: idleLocSelect, isPending: isLoading } = useQuery({
+    queryKey: ["idle-task-selection"],
+    queryFn: getIdleSelect,
+  });
   const queryClient = useQueryClient();
 
   const AmrOption: { value: null | string; label: string }[] | undefined =
@@ -301,7 +301,7 @@ const IdleMissionForm: FC = () => {
           <IndustrialButton
             icon={<PlusOutlined />}
             htmlType="submit"
-            loading={setMissionMutation.isLoading}
+            loading={setMissionMutation.isPending}
             block
           >
             {t("utils.add")}

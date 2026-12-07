@@ -255,7 +255,10 @@ interface DataType {
 
 const IdleMissionTable: FC = () => {
   const { t } = useTranslation();
-  const { data: idleData, refetch } = useQuery(["idle-task"], getTopic);
+  const { data: idleData, refetch } = useQuery({
+    queryKey: ["idle-task"],
+    queryFn: getTopic,
+  });
 
   const [messageApi, contextHolder] = message.useMessage();
 

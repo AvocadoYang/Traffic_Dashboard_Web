@@ -24,7 +24,7 @@ const getCharges = async () => {
 };
 
 const useAllChargeStation = () => {
-  return useQuery(["all-charge-station"], getCharges);
+  return useQuery({ queryKey: ["all-charge-station"], queryFn: getCharges });
 };
 
 export type SingleChargeStation = {

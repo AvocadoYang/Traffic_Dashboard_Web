@@ -206,7 +206,7 @@ const ZoneRedraw: FC<Props> = ({ zone, onClose, wrapRef, mapImageRef, scale }) =
               </span>
               <SolidButton
                 onClick={save}
-                disabled={!bounds || mutation.isLoading}
+                disabled={!bounds || mutation.isPending}
               >
                 <SaveOutlined />
                 {t("utils.save")}

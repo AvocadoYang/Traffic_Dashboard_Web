@@ -29,7 +29,8 @@ const getLoc = async () => {
 };
 
 const useLoc = (locId: string | undefined) => {
-  return useQuery(["loc-only", locId], {
+  return useQuery({
+    queryKey: ["loc-only", locId],
     queryFn: getLoc,
     select: (data) => {
       if (locId) {

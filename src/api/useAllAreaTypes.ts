@@ -16,7 +16,7 @@ const getData = async () => {
 };
 
 const useAllAreaTypes = () => {
-  return useQuery(["all-area-type"], getData);
+  return useQuery({ queryKey: ["all-area-type"], queryFn: getData });
 };
 
 export default useAllAreaTypes;

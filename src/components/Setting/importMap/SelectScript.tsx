@@ -10,7 +10,7 @@ import {
   Tooltip,
   Typography,
 } from "antd";
-import { FC, memo, useState } from "react";
+import { FC, memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ErrorResponse } from "@/utils/globalType";
@@ -50,11 +50,19 @@ const SelectScript: FC<SelectScriptProps> = ({
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const {
+    data,
+    isPending: isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ["all-scripts"],
     queryFn: getAllScript,
-    onError: (e: ErrorResponse) => errorHandler(e, messageApi),
   });
+  useEffect(() => {
+    if (error) errorHandler(error as unknown as ErrorResponse, messageApi);
+  }, [error, messageApi]);
 
   const [loadingScriptId, setLoadingScriptId] = useState<string | null>(null);
 

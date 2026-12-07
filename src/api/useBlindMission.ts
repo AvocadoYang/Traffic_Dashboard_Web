@@ -26,7 +26,7 @@ const getBlind = async () => {
 };
 
 const useBlindMission = () => {
-  return useQuery(["all-blind-missions"], getBlind);
+  return useQuery({ queryKey: ["all-blind-missions"], queryFn: getBlind });
 };
 
 export default useBlindMission;

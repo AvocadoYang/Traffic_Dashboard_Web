@@ -19,7 +19,7 @@ const getYaw = async () => {
 };
 
 const useYaw = () => {
-  return useQuery(["yaw"], getYaw);
+  return useQuery({ queryKey: ["yaw"], queryFn: getYaw });
 };
 
 export type YawType = z.infer<typeof yawSchema>;

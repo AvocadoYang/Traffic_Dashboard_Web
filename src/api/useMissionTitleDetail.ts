@@ -58,7 +58,10 @@ const getAllMissionTitle = async () => {
 export type MTType = z.infer<typeof schema>;
 
 const useAllMissionTitlesDetail = () => {
-  return useQuery(["all-mission-title-detail"], getAllMissionTitle);
+  return useQuery({
+    queryKey: ["all-mission-title-detail"],
+    queryFn: getAllMissionTitle,
+  });
 };
 
 export default useAllMissionTitlesDetail;

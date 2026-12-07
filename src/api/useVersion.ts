@@ -20,7 +20,7 @@ const getVersion = async () => {
 };
 
 const useVersion = () => {
-  return useQuery(["version"], getVersion);
+  return useQuery({ queryKey: ["version"], queryFn: getVersion });
 };
 
 export default useVersion;

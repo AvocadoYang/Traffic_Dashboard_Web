@@ -353,7 +353,7 @@ const MapSlide: FC = () => {
 
 const ReportSlide: FC = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useDailyReport();
+  const { data, isPending: isLoading, isError } = useDailyReport();
   if (isLoading) return <Center><Spin size="large" /></Center>;
   if (isError || !data) return <Center><Empty description={t("kiosk.no_data")} /></Center>;
   const { today, yesterday } = data;

@@ -27,7 +27,7 @@ const getAllMirMission = async () => {
 };
 
 const useAllMirMission = () => {
-  return useQuery(["all-mir-mission"], getAllMirMission);
+  return useQuery({ queryKey: ["all-mir-mission"], queryFn: getAllMirMission });
 };
 
 export default useAllMirMission;

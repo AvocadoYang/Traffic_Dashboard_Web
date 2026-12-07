@@ -21,7 +21,7 @@ const getTable = async () => {
 };
 
 const useWarningTable = () => {
-  return useQuery(["warning-table"], getTable);
+  return useQuery({ queryKey: ["warning-table"], queryFn: getTable });
 };
 
 export default useWarningTable;

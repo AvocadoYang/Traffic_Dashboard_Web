@@ -35,7 +35,8 @@ const getCollection = async (locId: string) => {
 };
 
 const useSpecificShelf = (locId: string) => {
-  return useQuery(["specific-shelf"], {
+  return useQuery({
+    queryKey: ["specific-shelf"],
     queryFn: () => {
       return getCollection(locId);
     },

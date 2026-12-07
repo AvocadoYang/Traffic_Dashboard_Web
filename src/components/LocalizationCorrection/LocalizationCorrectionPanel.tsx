@@ -51,7 +51,7 @@ const PanelActions = styled.div`
 const LocalizationCorrectionPanel: FC<{ amrId: string; x: number; y: number; yaw: number }> = ({ amrId, x, y, yaw }) => {
   const { t } = useTranslation();
   const setCorrection = useSetAtom(localizationCorrection);
-  const { mutateAsync: submitCorrection, isLoading: isSubmitting, contextHolder } = useLocalizationCorrection();
+  const { mutateAsync: submitCorrection, isPending: isSubmitting, contextHolder } = useLocalizationCorrection();
 
   const reset = () => setCorrection({ amrId, dx: 0, dy: 0, dYaw: 0 });
   const cancel = () => setCorrection(null);

@@ -64,9 +64,10 @@ const useCargoHistory = (
   pageSize: number,
   missionId?: string,
 ) => {
-  return useQuery(["cargo-history", page, pageSize, missionId ?? ""], () =>
-    getCargoHistory(page, pageSize, missionId),
-  );
+  return useQuery({
+    queryKey: ["cargo-history", page, pageSize, missionId ?? ""],
+    queryFn: () => getCargoHistory(page, pageSize, missionId),
+  });
 };
 
 export default useCargoHistory;

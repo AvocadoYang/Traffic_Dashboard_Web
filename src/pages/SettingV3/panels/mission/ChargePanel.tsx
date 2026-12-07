@@ -117,18 +117,18 @@ const ChargePanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useCharge();
+  const { data, isPending: isLoading, isFetching, refetch } = useCharge();
   const amrOptions = useAmrOptions();
 
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const rows = (data ?? []).filter(Boolean) as ChargeRow[];
 
-  const { data: selected, isLoading: isLoadingSelected } = useQuery(
-    ["select-charge", editingId],
-    () => getSelectedCharge(editingId as string),
-    { enabled: !!editingId },
-  );
+  const { data: selected, isPending: isLoadingSelected } = useQuery({
+    queryKey: ["select-charge", editingId],
+    queryFn: () => getSelectedCharge(editingId as string),
+    enabled: !!editingId,
+  });
 
   useEffect(() => {
     if (!editingId || !selected) return;
@@ -392,7 +392,7 @@ const ChargePanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={() => addMutation.mutate()}
-            disabled={addMutation.isLoading}
+            disabled={addMutation.isPending}
           >
             <PlusOutlined />
             {t("utils.add")}
@@ -513,7 +513,7 @@ const ChargePanel: FC = () => {
         title={t("mission.charge_mission.charge_mission")}
         onCancel={closeEdit}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={640}

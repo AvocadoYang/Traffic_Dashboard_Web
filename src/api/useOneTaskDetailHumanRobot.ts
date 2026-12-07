@@ -38,7 +38,8 @@ const getOneTask = async (key: string) => {
 };
 
 const useOneTaskDetailHumanRobot = (key: string) => {
-  return useQuery(["one-task-detail-human-robot", key], {
+  return useQuery({
+    queryKey: ["one-task-detail-human-robot", key],
     queryFn: () => {
       return getOneTask(key);
     },

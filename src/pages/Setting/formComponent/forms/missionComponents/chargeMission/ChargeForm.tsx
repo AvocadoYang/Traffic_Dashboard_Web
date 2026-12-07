@@ -187,13 +187,11 @@ const ChargeForm: FC<{ form: FormInstance<unknown>; selectKey: string }> = ({
   form,
   selectKey,
 }) => {
-  const { data: selectedCharge, isLoading } = useQuery(
-    ["select-charge", selectKey],
-    () => getSelectedCharge(selectKey),
-    {
-      enabled: !!selectKey,
-    },
-  );
+  const { data: selectedCharge, isPending: isLoading } = useQuery({
+    queryKey: ["select-charge", selectKey],
+    queryFn: () => getSelectedCharge(selectKey),
+    enabled: !!selectKey,
+  });
   const { data: missionTitle } = useAllMissionTitles();
   const { t } = useTranslation();
   const { data: name } = useName();

@@ -1,5 +1,5 @@
 // useAllMissionHistory.ts
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import client from "./axiosClient";
 
@@ -164,7 +164,7 @@ const useAllMissionHistory = (params: MissionHistoryParams = {}) => {
     queryFn: () => getAllMission({ ...params, search }),
     retry: 2,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   });
 };
 

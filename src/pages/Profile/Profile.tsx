@@ -88,7 +88,7 @@ export type ProfileTabKey = "account" | "prefs" | "notify" | "favorites" | "logi
 const Profile: FC = () => {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const { data: profile, isLoading } = useMyProfile();
+  const { data: profile, isPending: isLoading } = useMyProfile();
   const account = profile?.account ?? tokenAccount(getToken());
   const isAdmin = profile?.role === "ADMIN";
 

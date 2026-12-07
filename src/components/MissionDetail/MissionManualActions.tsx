@@ -9,7 +9,7 @@ const { Text } = Typography;
 /** 任務執行中有人手動介入 (直接下一動 / 重送這一步) 的紀錄; 沒有就什麼都不顯示 */
 const MissionManualActions: FC<{ missionId: string }> = ({ missionId }) => {
   const { t } = useTranslation();
-  const { data, isLoading } = useMissionDetail(missionId);
+  const { data, isPending: isLoading } = useMissionDetail(missionId);
 
   if (isLoading) return <Spin size="small" />;
   const actions = data?.manual_actions ?? [];

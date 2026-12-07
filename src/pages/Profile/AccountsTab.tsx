@@ -26,7 +26,7 @@ const AccountsTab: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const qc = useQueryClient();
   const { data: me } = useMyProfile();
-  const { data: accounts, isLoading } = useAccounts(true);
+  const { data: accounts, isPending: isLoading } = useAccounts(true);
   const [openCreate, setOpenCreate] = useState(false);
   const [resetFor, setResetFor] = useState<AccountRow | null>(null);
   const [permFor, setPermFor] = useState<AccountRow | null>(null);
@@ -173,7 +173,7 @@ const AccountsTab: FC = () => {
       <CreateUserModel open={openCreate} setOpen={setOpenCreate} />
       <PermissionModal
         account={permFor}
-        saving={savePermissions.isLoading}
+        saving={savePermissions.isPending}
         onClose={() => setPermFor(null)}
         onSave={(permissions) => permFor && savePermissions.mutate({ id: permFor.id, permissions })}
       />
@@ -206,7 +206,7 @@ const ResetPasswordModal: FC<{
       open={!!account}
       title={t("profile.accounts.reset_title", { account: account?.account })}
       okText={t("utils.save")}
-      confirmLoading={reset.isLoading}
+      confirmLoading={reset.isPending}
       onOk={() => void form.validateFields().then((v) => reset.mutate(v.newPassword))}
       onCancel={() => {
         form.resetFields();

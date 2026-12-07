@@ -21,5 +21,5 @@ const getTopic = async () => {
 };
 
 export const useTopicMission = () => {
-  return useQuery(["topic-task"], getTopic);
+  return useQuery({ queryKey: ["topic-task"], queryFn: getTopic });
 };

@@ -66,9 +66,10 @@ const getCargoHistory = async (metadata: string) => {
 };
 
 const useSearchCargoMetadata = (metadata: string) => {
-  return useQuery(["cargo-history-metadata", metadata], () =>
-    getCargoHistory(metadata),
-  );
+  return useQuery({
+    queryKey: ["cargo-history-metadata", metadata],
+    queryFn: () => getCargoHistory(metadata),
+  });
 };
 
 export default useSearchCargoMetadata;

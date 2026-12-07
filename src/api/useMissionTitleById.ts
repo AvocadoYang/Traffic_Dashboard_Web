@@ -42,7 +42,8 @@ export type MTType = z.infer<typeof schema>;
  * 另外 id 是空字串時不該發請求,後端會回一筆過不了 schema 的東西。
  */
 const useMissionTitleById = (id: string) => {
-  return useQuery(["mission-title-by-id", id], {
+  return useQuery({
+    queryKey: ["mission-title-by-id", id],
     queryFn: () => {
       return getById(id);
     },

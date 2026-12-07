@@ -103,7 +103,7 @@ const AmrForm: FC<{
           <>
             <Button
               onClick={() => deleteMutation.mutate()}
-              loading={deleteMutation.isLoading}
+              loading={deleteMutation.isPending}
               color="danger"
               variant="filled"
             >

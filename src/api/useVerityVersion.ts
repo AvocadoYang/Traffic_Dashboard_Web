@@ -14,7 +14,9 @@ const getVersion = async () => {
 };
 
 const useVerityVersion = () => {
-  return useQuery(["verity-version"], getVersion, {
+  return useQuery({
+    queryKey: ["verity-version"],
+    queryFn: getVersion,
     refetchInterval: 3000,
   });
 };

@@ -23,7 +23,8 @@ const getSchedule = async () => {
 };
 
 const useSchedule = () => {
-  return useQuery(["all-schedule"], {
+  return useQuery({
+    queryKey: ["all-schedule"],
     queryFn: () => {
       return getSchedule();
     },

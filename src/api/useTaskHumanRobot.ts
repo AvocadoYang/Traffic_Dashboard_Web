@@ -42,7 +42,8 @@ const getRelateTask = async (key: string) => {
 };
 
 const useTaskHumanRobot = (key: string) => {
-  return useQuery(["all-relate-task-human-robot", key], {
+  return useQuery({
+    queryKey: ["all-relate-task-human-robot", key],
     queryFn: () => {
       return getRelateTask(key);
     },

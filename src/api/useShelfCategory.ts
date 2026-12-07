@@ -30,7 +30,10 @@ const getShelfCategory = async () => {
 };
 
 const useShelfCategory = () => {
-  return useQuery(["all-shelf-category"], getShelfCategory);
+  return useQuery({
+    queryKey: ["all-shelf-category"],
+    queryFn: getShelfCategory,
+  });
 };
 
 type ShelfHeight = {

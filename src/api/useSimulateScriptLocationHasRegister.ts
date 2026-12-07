@@ -18,7 +18,8 @@ const getVerity = async (locationId: string) => {
 };
 
 const useSimulateScriptLocationHasRegister = (locationId: string) => {
-  return useQuery(["is-place-has-robot", locationId], {
+  return useQuery({
+    queryKey: ["is-place-has-robot", locationId],
     queryFn: () => {
       return getVerity(locationId);
     },

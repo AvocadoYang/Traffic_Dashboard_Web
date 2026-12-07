@@ -183,7 +183,7 @@ const CanvasMap: FC<Props> = ({
   onCanvasPointerDown,
   onZoneEdit,
 }) => {
-  const { data, isLoading, isError } = useMap();
+  const { data, isPending: isLoading, isError } = useMap();
   const { data: names } = useName();
   const { data: robotTypes } = useAMRsample();
 
