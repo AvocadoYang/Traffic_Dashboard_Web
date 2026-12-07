@@ -50,7 +50,12 @@ export const useTrackReplay = (range: TrackRange | null) =>
   useQuery({
     queryKey: ["track-replay", range?.from, range?.to],
     enabled: !!range,
-    queryFn: async () => (await client.get<TrackReplayData>("api/amr/track-replay", { params: range })).data,
+    queryFn: async () => {
+      const data = (await client.get<TrackReplayData>("api/amr/track-replay", { params: range })).data;
+      // 後端沒有這支 API (舊版、或網址被轉到別處回一頁 HTML) 時不是預期的格式, 當成載入失敗, 不要讓頁面白掉
+      if (!Array.isArray(data?.vehicles)) throw new Error("unexpected track-replay response");
+      return data;
+    },
     staleTime: 60_000,
     keepPreviousData: true,
   });
@@ -59,23 +64,67 @@ export const useTrackHeat = (range: TrackRange | null, cell: number) =>
   useQuery({
     queryKey: ["track-heat", range?.from, range?.to, cell],
     enabled: !!range,
-    queryFn: async () => (await client.get<TrackHeatData>("api/amr/track-heat", { params: { ...range, cell } })).data,
+    queryFn: async () => {
+      const data = (await client.get<TrackHeatData>("api/amr/track-heat", { params: { ...range, cell } })).data;
+      if (!Array.isArray(data?.cells)) throw new Error("unexpected track-heat response");
+      return data;
+    },
     staleTime: 60_000,
     keepPreviousData: true,
   });
 
 /** 回放時間軸上的事件 (後端 /api/amr/track-events): 告警、警告、急停、斷線、定位失準、換 AP */
-export type TimelineEventKind = "alarm" | "warning" | "estop" | "disconnect" | "localization" | "roam";
-export type TimelineEvent = { at: number; kind: TimelineEventKind; amrId: string; text: string; x?: number; y?: number };
+export type TimelineEventKind = "alarm" | "warning" | "estop" | "disconnect" | "localization" | "roam" | "load" | "offload";
+export type TimelineEvent = { at: number; kind: TimelineEventKind; amrId: string; text: string; x?: number; y?: number; missionId?: string };
 export type TimelineEventsData = { from: number; to: number; truncated: boolean; events: TimelineEvent[] };
 
 export const useTrackEvents = (range: TrackRange | null) =>
   useQuery({
     queryKey: ["track-events", range?.from, range?.to],
     enabled: !!range,
-    queryFn: async () => (await client.get<TimelineEventsData>("api/amr/track-events", { params: range })).data,
+    queryFn: async () => {
+      const data = (await client.get<TimelineEventsData>("api/amr/track-events", { params: range })).data;
+      if (!Array.isArray(data?.events)) throw new Error("unexpected track-events response");
+      return data;
+    },
     staleTime: 60_000,
     keepPreviousData: true,
     // 舊版後端沒有這支 API: 沒事件就好, 回放照常
+    retry: false,
+  });
+
+/** 回放時每台車載著什麼貨、在跑哪個任務 (後端 /api/amr/track-carry, 從貨物紀錄和任務表拼出來) */
+export type CarrySpan = { amrId: string; from: number; to: number | null; cargoId: string; label: string; missionId: string | null };
+export type MissionSpan = { id: string; amrId: string; from: number; to: number | null; name: string; status: number };
+/** 貨放在地圖點位上的一段時間 (to = null: 到查詢結束還在) */
+export type StoredSpan = {
+  cargoId: string;
+  label: string;
+  customId: string | null;
+  typeName: string | null;
+  metadata: unknown;
+  kind: "STORAGE" | "STACK" | "CONVEYOR" | "ELEVATOR" | "PACKAGE";
+  locationId: string;
+  /** 貨架第幾層 (1 起算) */
+  level: number | null;
+  from: number;
+  to: number | null;
+  amrId: string | null;
+  missionId: string | null;
+};
+export type TrackCarryData = { from: number; to: number; cargo: CarrySpan[]; missions: MissionSpan[]; stored?: StoredSpan[] };
+
+export const useTrackCarry = (range: TrackRange | null) =>
+  useQuery({
+    queryKey: ["track-carry", range?.from, range?.to],
+    enabled: !!range,
+    queryFn: async () => {
+      const data = (await client.get<TrackCarryData>("api/amr/track-carry", { params: range })).data;
+      if (!Array.isArray(data?.cargo) || !Array.isArray(data?.missions)) throw new Error("unexpected track-carry response");
+      return data;
+    },
+    staleTime: 60_000,
+    keepPreviousData: true,
+    // 舊版後端沒有這支 API: 沒有貨物 / 任務資訊就好, 回放照常
     retry: false,
   });

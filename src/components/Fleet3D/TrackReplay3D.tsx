@@ -1,5 +1,5 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Popover, Select, Slider, Tag, message } from "antd";
+import { Button, Descriptions, Empty, Modal, Popover, Select, Slider, Tag, message } from "antd";
 import { CaretRightOutlined, PauseOutlined, VideoCameraOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
@@ -7,10 +7,13 @@ import dayjs from "dayjs";
 import styled from "styled-components";
 import useMap from "@/api/useMap";
 import useAMRsample from "@/api/useAMRsample";
-import type { TimelineEvent, TimelineEventKind, TrackHeatData, TrackReplayData, TrackVehicle } from "@/api/useTrackArchive";
+import type { StoredSpan, TrackCarryData, TimelineEvent, TimelineEventKind, TrackHeatData, TrackReplayData, TrackVehicle } from "@/api/useTrackArchive";
 import { buildMapImageMatrix, getMapCanvas, mapImageModeAtom, resolveColors, themeAtom } from "@/theme";
 import { amrColor } from "@/components/CanvasMap/draw";
 import { isPointAreaType } from "@/utils/map/areaTypes";
+import Devices3D, { CargoHistory } from "./Devices3D";
+import { devicePlacements } from "./devicePlacement";
+import type { CargoPanelTarget } from "@/components/CargoPanel/state";
 import Scene3D, { Bounds, CameraApi, ModelBoundary } from "./Scene3D";
 import MapGround from "./MapGround";
 import { Dot, Dots3D, Roads3D, Segment } from "./MapLayers3D";
@@ -141,6 +144,8 @@ const EVENT_COLOR: Record<TimelineEventKind, string> = {
   disconnect: "#722ed1",
   localization: "#1677ff",
   roam: "#13c2c2",
+  load: "#52c41a",
+  offload: "#a0d911",
 };
 /** 跳到事件前幾毫秒 (先看到事情發生前一點點) */
 const EVENT_LEAD_MS = 5000;
@@ -153,12 +158,14 @@ type Props = {
   /** 時間軸事件 (告警、急停、斷線 ...); 沒有就不畫 */
   events?: TimelineEvent[];
   eventsTruncated?: boolean;
+  /** 每台車載的貨和跑的任務 (標籤上顯示); 沒有就不顯示 */
+  carry?: TrackCarryData | null;
   /** 從任務跳過來時要標出的車: 其他車變淡 */
   focusAmr?: string | null;
   onClearFocus?: () => void;
 };
 
-const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eventsTruncated = false, focusAmr = null, onClearFocus }) => {
+const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eventsTruncated = false, carry = null, focusAmr = null, onClearFocus }) => {
   const { t } = useTranslation();
   const { data: map } = useMap();
   const { data: robotTypes } = useAMRsample();
@@ -196,6 +203,46 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
     );
   }, [replay]);
 
+
+  /** 這一刻 (絕對時間) 這台車載的貨、在跑的任務 */
+  const carryLines = (amrId: string, rel: number): string[] => {
+    if (!carry || !replay) return [];
+    const at = replay.from + rel;
+    const lines: string[] = [];
+    const mission = carry.missions.filter((m) => m.amrId === amrId && m.from <= at && (m.to === null || m.to >= at)).pop();
+    if (mission) lines.push(t("fleet_replay.label_mission", { name: mission.name }));
+    const cargo = carry.cargo.filter((c) => c.amrId === amrId && c.from <= at && (c.to === null || c.to >= at));
+    if (cargo.length) lines.push(t("fleet_replay.label_cargo", { name: cargo.map((c) => c.label).join(", ") }));
+    return lines;
+  };
+
+  /** 這一刻放在各個點位上的貨 (點位的設備畫面、點擊後的貨物資訊都用這份) */
+  const activeStored = useMemo(() => {
+    if (!carry?.stored || !replay) return [];
+    const at = replay.from + time;
+    return carry.stored.filter((s) => s.from <= at && (s.to === null || s.to >= at));
+  }, [carry, replay, time]);
+  // 在點位上的貨沒變就不重畫設備 (時間每 0.1 秒更新一次, 貨很少變)
+  const storedKey = activeStored.map((s) => `${s.cargoId}@${s.kind}:${s.locationId}:${s.level ?? ""}`).join("|");
+  const [picked, setPicked] = useState<CargoPanelTarget | null>(null);
+  const matches = useCallback(
+    (s: StoredSpan, type: CargoPanelTarget["type"], locationId: string, level?: number) =>
+      s.kind === type && s.locationId === locationId && (level === undefined || s.level === null || s.level === level + 1),
+    [],
+  );
+  const history = useMemo<CargoHistory | undefined>(
+    () =>
+      carry?.stored
+        ? {
+            entriesAt: (type, locationId, level) => activeStored.filter((s) => matches(s, type, locationId, level)),
+            onPick: setPicked,
+          }
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [!!carry?.stored, storedKey],
+  );
+  const pickedCargo = picked ? activeStored.filter((s) => matches(s, picked.type, picked.locationId, picked.level)) : [];
+  const placements = useMemo(() => (map ? devicePlacements(map.locations, map.roads ?? []) : []), [map]);
 
   const source = useCallback(
     (id: string, out: VehicleFrame) => {
@@ -370,6 +417,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
           )}
           <Roads3D segments={roads} color={colors.mapRoad} />
           <Dots3D dots={points} />
+          {mode === "replay" && history && <Devices3D placements={placements} history={history} />}
           {mode === "heat" && heat && <HeatLayer3D heat={heat} metric={metric} />}
           {mode === "replay" &&
             (replay?.vehicles ?? []).map((v) => {
@@ -378,7 +426,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
                 id: v.amrId,
                 source,
                 labelOnHover: false,
-                label: <VehicleLabel name={v.amrId} color={amrColor(v.amrId)} lines={[]} />,
+                label: <VehicleLabel name={v.amrId} color={amrColor(v.amrId)} lines={carryLines(v.amrId, time)} />,
               };
               return (
                 <ModelBoundary key={v.amrId} resetKeys={[model.url]} fallback={<Vehicle3D model={FORKLIFT_MODEL} {...common} />}>
@@ -451,6 +499,35 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
           </Button>
         </div>
       )}
+      <Modal
+        open={!!picked}
+        onCancel={() => setPicked(null)}
+        footer={null}
+        title={picked ? t("fleet_replay.cargo_title", { id: picked.locationId, time: clock }) : ""}
+        destroyOnClose
+      >
+        {pickedCargo.length === 0 ? (
+          <Empty description={t("fleet_replay.cargo_none")} />
+        ) : (
+          pickedCargo.map((c) => (
+            <Descriptions key={c.cargoId} size="small" column={1} bordered style={{ marginBottom: 12 }}>
+              <Descriptions.Item label={t("fleet_replay.cargo_id")}>{c.customId ?? c.cargoId}</Descriptions.Item>
+              {c.typeName && <Descriptions.Item label={t("fleet_replay.cargo_type")}>{c.typeName}</Descriptions.Item>}
+              {c.level !== null && <Descriptions.Item label={t("fleet_replay.cargo_level")}>L{c.level}</Descriptions.Item>}
+              <Descriptions.Item label={t("fleet_replay.cargo_since")}>{dayjs(c.from).format("MM/DD HH:mm:ss")}</Descriptions.Item>
+              {c.amrId && <Descriptions.Item label={t("fleet_replay.cargo_by")}>{c.amrId}</Descriptions.Item>}
+              {c.missionId && <Descriptions.Item label={t("fleet_replay.cargo_mission")}>{c.missionId}</Descriptions.Item>}
+              {c.metadata && typeof c.metadata === "object"
+                ? Object.entries(c.metadata as Record<string, unknown>).map(([k, v]) => (
+                    <Descriptions.Item key={k} label={k}>
+                      {typeof v === "object" ? JSON.stringify(v) : String(v)}
+                    </Descriptions.Item>
+                  ))
+                : null}
+            </Descriptions>
+          ))
+        )}
+      </Modal>
       {mode === "replay" && focusAmr && (
         <div className="focus">
           <Tag closable onClose={onClearFocus} color="blue">
