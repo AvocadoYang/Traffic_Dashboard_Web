@@ -163,8 +163,8 @@ const RotateLine = styled.div<{
 const ROTATE_HANDLE_RADIUS = 36;
 
 const MirStyleLocationPlacer: React.FC<{
-  mapRef: RefObject<HTMLDivElement>;
-  mapImageRef: RefObject<HTMLImageElement>;
+  mapRef: RefObject<HTMLDivElement | null>;
+  mapImageRef: RefObject<HTMLImageElement | null>;
   scale: number;
 }> = ({ mapRef, mapImageRef, scale }) => {
   const { t } = useTranslation();

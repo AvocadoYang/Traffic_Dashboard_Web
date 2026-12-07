@@ -8,9 +8,9 @@ import { MouseLocationForFrame, RectInfo } from "@/hooks/map/hook";
 import { FormInstance } from "antd";
 
 const useZoneFrame = (
-  mapWrapRef: RefObject<HTMLDivElement>,
-  mapRef: RefObject<HTMLDivElement>,
-  mapImageRef: RefObject<HTMLImageElement>,
+  mapWrapRef: RefObject<HTMLDivElement | null>,
+  mapRef: RefObject<HTMLDivElement | null>,
+  mapImageRef: RefObject<HTMLImageElement | null>,
   scale: number,
   setIsDragging: React.Dispatch<boolean>,
   setInitPointRecord: React.Dispatch<MouseLocationForFrame>,
@@ -74,7 +74,7 @@ const useZoneFrame = (
         });
         zonePanelForm.setFieldValue("startX", Number(rx).toFixed(3));
         zonePanelForm.setFieldValue("startY", Number(ry).toFixed(3));
-        return fromEvent<MouseEvent>(mapRef.current, "mousemove").pipe(
+        return fromEvent<MouseEvent>(mapRef.current!, "mousemove").pipe(
           tap((moveEvent) => {
             //這裡可以傳遞矩形範圍給 state 或其他處理函數
             const moveRect = mapImageRef.current!.getBoundingClientRect();

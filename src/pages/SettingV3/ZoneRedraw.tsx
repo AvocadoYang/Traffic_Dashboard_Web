@@ -59,9 +59,9 @@ type Props = {
   zone: ZoneRow | null;
   onClose: () => void;
   /** 地圖外框: 在上面按下開始拉框, 提示列也對齊它的底部 */
-  wrapRef: RefObject<HTMLDivElement>;
+  wrapRef: RefObject<HTMLDivElement | null>;
   /** 底圖: 拿它的位置把滑鼠座標換成底圖像素 */
-  mapImageRef: RefObject<HTMLImageElement>;
+  mapImageRef: RefObject<HTMLImageElement | null>;
   scale: number;
 };
 

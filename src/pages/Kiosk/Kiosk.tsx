@@ -485,7 +485,7 @@ const Kiosk: FC = () => {
   const [now, setNow] = useState(() => dayjs());
   // 換頁時 +1: 讓進度條的動畫從頭跑
   const [tick, setTick] = useState(0);
-  const idleTimer = useRef<number>();
+  const idleTimer = useRef<number | undefined>(undefined);
 
   const go = useCallback(
     (delta: 1 | -1) => {
