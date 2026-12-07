@@ -224,7 +224,7 @@ const HealthMonitorSection: FC = () => {
       <Toolbar>
         <SolidButton
           onClick={() => saveMutation.mutate(form)}
-          disabled={!changed || saveMutation.isLoading}
+          disabled={!changed || saveMutation.isPending}
         >
           <SaveOutlined />
           {t("utils.save")}

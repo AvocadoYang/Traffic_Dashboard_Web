@@ -136,7 +136,7 @@ const EditableCell: React.FC<React.PropsWithChildren<EditableCellProps>> = ({
 const PeripheralNameTable: React.FC = () => {
   const [form] = Form.useForm();
   const [editingKey, setEditingKey] = useState<string>("");
-  const { data, isLoading, error, refetch } = useCorningPeripheralFormat(null);
+  const { data, isPending: isLoading, error, refetch } = useCorningPeripheralFormat(null);
   const queryClient = useQueryClient();
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();

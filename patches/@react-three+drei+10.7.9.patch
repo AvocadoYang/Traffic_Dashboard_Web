@@ -1,0 +1,41 @@
+diff --git a/node_modules/@react-three/drei/web/Html.js b/node_modules/@react-three/drei/web/Html.js
+index 81d68b7..97ad5f8 100644
+--- a/node_modules/@react-three/drei/web/Html.js
++++ b/node_modules/@react-three/drei/web/Html.js
+@@ -138,9 +138,25 @@ const Html = /* @__PURE__ */React.forwardRef(({
+       el.style.pointerEvents = null;
+     }
+   }, [occlude]);
++  // patched: 子 root 只建一次; target 改變 (R3F 卸載時 events.connected 會變) 只搬 el,
++  // 不重建 root, 避免新 root 清空容器後舊 root 延後 unmount 時 removeChild 出錯 (React 19)
++  // unmount 延到 commit 之後; StrictMode 卸載後馬上重掛時沿用同一個 root
++  const unmountPending = React.useRef(false);
++  React.useLayoutEffect(() => {
++    unmountPending.current = false;
++    if (!root.current) root.current = ReactDOM.createRoot(el);
++    const currentRoot = root.current;
++    return () => {
++      unmountPending.current = true;
++      queueMicrotask(() => {
++        if (!unmountPending.current || root.current !== currentRoot) return;
++        root.current = null;
++        currentRoot.unmount();
++      });
++    };
++  }, [el]);
+   React.useLayoutEffect(() => {
+     if (group.current) {
+-      const currentRoot = root.current = ReactDOM.createRoot(el);
+       scene.updateMatrixWorld();
+       if (transform) {
+         el.style.cssText = `position:absolute;top:0;left:0;pointer-events:none;overflow:hidden;`;
+@@ -152,8 +168,7 @@ const Html = /* @__PURE__ */React.forwardRef(({
+         if (prepend) target.prepend(el);else target.appendChild(el);
+       }
+       return () => {
+-        if (target) target.removeChild(el);
+-        currentRoot.unmount();
++        if (el.parentNode) el.parentNode.removeChild(el);
+       };
+     }
+   }, [target, transform]);

@@ -9,30 +9,24 @@ import {
 import { isDefined } from "ts-extras";
 import { io } from "./socketConnect";
 import { useState, useEffect } from "react";
-import {
-  object,
-  ValidationError,
-  boolean,
-  array,
-  string,
-  InferType,
-  number,
-} from "yup";
+import { z } from "zod";
 import { deepEqual } from "@/utils/deepEqual";
 
-const schema = object({
-  robot: array(
-    object({
-      id: string().required(),
-      serialNum: string().required(),
-      script_placement_location: string().required(),
-    }),
-  ).optional(),
-  isSimulate: boolean().required(),
-  scriptName: string().required(),
-  scale: number().required(),
-  result: string().required(),
-}).optional();
+const schema = z.object({
+  robot: z
+    .array(
+      z.object({
+        id: z.string(),
+        serialNum: z.string(),
+        script_placement_location: z.string(),
+      }),
+    )
+    .optional(),
+  isSimulate: z.boolean(),
+  scriptName: z.string(),
+  scale: z.number(),
+  result: z.string(),
+});
 
 const getC$ = fromEventPattern(
   (next) => {
@@ -45,31 +39,25 @@ const getC$ = fromEventPattern(
 ).pipe(
   switchMap((msg) =>
     from(
-      schema
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
-          console.error(err.message);
-          console.error("script mismatch: ", err.value);
-          return undefined;
-        }),
+      schema.parseAsync(msg).catch((err: z.ZodError) => {
+        console.error(err.message);
+        console.error("script mismatch: ", err.issues);
+        return undefined;
+      }),
     ),
   ),
   filter(isDefined),
   share(),
 );
 
-export type Mock_Info = InferType<typeof schema>;
+export type Mock_Info = z.infer<typeof schema>;
 
 export const useMockInfo = () => {
   const [cycleData, setCycleData] = useState<Mock_Info>();
 
   useEffect(() => {
     const scriptStatus = getC$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr),
-        ),
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((data) => {
         setCycleData(data);
       });

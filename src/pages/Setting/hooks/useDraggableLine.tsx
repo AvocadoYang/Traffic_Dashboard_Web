@@ -10,7 +10,7 @@ import { LocationType } from "@/types/map/locationTypes";
 import { EditRoadPanelSwitch, EditZoneSwitch } from "@/utils/siderGloble";
 
 const useDraggableLine = (
-  mapRef: RefObject<HTMLDivElement>,
+  mapRef: RefObject<HTMLDivElement | null>,
   roadPanelForm: FormInstance<unknown>,
   initPoint: draggableLineInitialPoint,
   isResizing: boolean,

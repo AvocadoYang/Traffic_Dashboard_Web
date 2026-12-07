@@ -50,7 +50,7 @@ const SpinModal: FC<{ amrId: string; open: boolean; onClose: () => void }> = ({
         }}
         okButtonProps={{
           disabled: yaw === null,
-          loading: spinMutation.isLoading,
+          loading: spinMutation.isPending,
         }}
       >
         <Flex vertical gap={12}>

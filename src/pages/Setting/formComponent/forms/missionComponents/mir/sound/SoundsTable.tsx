@@ -115,7 +115,7 @@ export const SoundsTable: FC<{ onSelect: (row: SoundRow) => void }> = ({
   onSelect,
 }) => {
   const { t } = useTranslation();
-  const { data = [], isLoading } = useSound();
+  const { data = [], isPending: isLoading } = useSound();
   const [search, setSearch] = useState("");
   const [current, setCurrent] = useState(1);
 

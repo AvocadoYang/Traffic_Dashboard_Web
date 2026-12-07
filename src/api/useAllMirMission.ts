@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export interface MirMissionRobotStatus {
@@ -12,22 +12,22 @@ export interface MirMissionRow {
   robots: Record<string, MirMissionRobotStatus | null>;
 }
 
-// robots' value shape is dynamic per fleet, so it isn't given a yup .shape()
+// robots' value shape is dynamic per fleet, so it isn't given a fixed shape
 // (stripUnknown would otherwise wipe out every key on an unshaped object)
-const schema = array(
-  object({
-    name: string().required(),
-    robots: object().required(),
-  }).required(),
-).required();
+const schema = z.array(
+  z.looseObject({
+    name: z.string(),
+    robots: z.looseObject({}).prefault({}),
+  }),
+);
 
 const getAllMirMission = async () => {
   const { data } = await client.get<unknown>("api/setting/all-mir-mission");
-  return (await schema.validate(data)) as MirMissionRow[];
+  return (await schema.parseAsync(data)) as MirMissionRow[];
 };
 
 const useAllMirMission = () => {
-  return useQuery(["all-mir-mission"], getAllMirMission);
+  return useQuery({ queryKey: ["all-mir-mission"], queryFn: getAllMirMission });
 };
 
 export default useAllMirMission;

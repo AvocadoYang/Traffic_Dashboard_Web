@@ -91,7 +91,7 @@ const CustomCargoInfoPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useCustomCargoFormat();
+  const { data, isPending: isLoading, isFetching, refetch } = useCustomCargoFormat();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<CargoFormatRow | null>(null);
@@ -370,7 +370,7 @@ const CustomCargoInfoPanel: FC = () => {
         }
         onCancel={close}
         onOk={submit}
-        confirmLoading={createMutation.isLoading || editMutation.isLoading}
+        confirmLoading={createMutation.isPending || editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={560}

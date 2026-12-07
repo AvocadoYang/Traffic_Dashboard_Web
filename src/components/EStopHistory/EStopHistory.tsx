@@ -180,7 +180,7 @@ const EStopHistory: FC<{ amrId?: string; compact?: boolean; sharedFilter?: boole
   /** 打開「3D 回放」的那一筆 */
   const [replayOf, setReplayOf] = useState<EStopRecord | null>(null);
   const shared = useRecordFilterParams();
-  const { data = [], isLoading } = useEStopHistory(
+  const { data = [], isPending: isLoading } = useEStopHistory(
     sharedFilter
       ? { ...shared, limit: 1000 }
       : { amrId, date: date?.format("YYYY-MM-DD"), limit: compact ? 10 : 300 },

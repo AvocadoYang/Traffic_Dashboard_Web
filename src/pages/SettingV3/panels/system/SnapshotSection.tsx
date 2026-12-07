@@ -193,7 +193,7 @@ const SnapshotSection: FC = () => {
         />
         <SolidButton
           onClick={() => createMutation.mutate()}
-          disabled={!name.trim() || createMutation.isLoading}
+          disabled={!name.trim() || createMutation.isPending}
           data-testid="snapshot-create"
         >
           <CameraOutlined />
@@ -257,7 +257,7 @@ const SnapshotSection: FC = () => {
         okButtonProps={{
           danger: true,
           disabled: !preview || nothingToRestore || blocked,
-          loading: restoreMutation.isLoading,
+          loading: restoreMutation.isPending,
         }}
         onOk={() => target && restoreMutation.mutate(target.id)}
         width={640}

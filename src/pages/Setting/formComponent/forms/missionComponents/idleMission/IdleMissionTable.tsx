@@ -9,38 +9,47 @@ import {
   ClockCircleOutlined,
 } from "@ant-design/icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Flex, Popconfirm, Table, message, type TableColumnsType } from "antd";
+import {
+  Button,
+  Flex,
+  Popconfirm,
+  Table,
+  message,
+  type TableColumnsType,
+} from "antd";
 import { FC } from "react";
 import { useTranslation } from "react-i18next";
 import styled from "styled-components";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 
 const getTopic = async () => {
   const { data } = await client.get<unknown>("api/setting/idle-task");
 
   const schema = () =>
-    array(
-      object({
-        id: string().required(),
-        idleMin: number().required(),
-        active: boolean().required(),
-        preventLocation: array(string().optional()).optional().nullable(),
-        taskName: string().required(),
-        taskId: string().required(),
+    z.array(
+      z.object({
+        id: z.string(),
+        idleMin: z.number(),
+        active: z.boolean(),
+        preventLocation: z.array(z.string().optional()).nullish(),
+        taskName: z.string(),
+        taskId: z.string(),
 
-        amr: array(
-          object({
-            fullName: string().optional(),
-            id: string().optional(),
-            isReal: boolean().optional(),
-          })
-        )
-          .optional()
-          .nullable(),
-      }).required()
-    ).required();
+        amr: z
+          .array(
+            z
+              .object({
+                fullName: z.string().optional(),
+                id: z.string().optional(),
+                isReal: z.boolean().optional(),
+              })
+              .prefault({}),
+          )
+          .nullish(),
+      }),
+    );
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 const Wrapper = styled.div`
@@ -246,7 +255,10 @@ interface DataType {
 
 const IdleMissionTable: FC = () => {
   const { t } = useTranslation();
-  const { data: idleData, refetch } = useQuery(["idle-task"], getTopic);
+  const { data: idleData, refetch } = useQuery({
+    queryKey: ["idle-task"],
+    queryFn: getTopic,
+  });
 
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -317,7 +329,11 @@ const IdleMissionTable: FC = () => {
       key: "idleMin",
       width: 120,
       render: (_v: unknown, record: DataType) => {
-        return <TimeValue>{record.idleMin} {t("charge.unit_min")}</TimeValue>;
+        return (
+          <TimeValue>
+            {record.idleMin} {t("charge.unit_min")}
+          </TimeValue>
+        );
       },
     },
     {

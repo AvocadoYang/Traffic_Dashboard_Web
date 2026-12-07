@@ -422,7 +422,7 @@ const ChatWindow: FC<Props> = ({ messageApi, onMinimize }) => {
 
   const submit = () => {
     const content = draft.trim();
-    if (content && !send.isLoading) send.mutate(content);
+    if (content && !send.isPending) send.mutate(content);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -545,7 +545,7 @@ const ChatWindow: FC<Props> = ({ messageApi, onMinimize }) => {
             aria-label={t("chat.send")}
             title={t("chat.send")}
             disabled={!draft.trim()}
-            loading={send.isLoading}
+            loading={send.isPending}
             onClick={submit}
           />
         </ComposerRow>

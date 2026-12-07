@@ -459,7 +459,7 @@ const SettingMapV3: FC<Props> = ({
                 mapWrapRef={wrapRef}
                 mapRef={wrapRef}
                 mapImageRef={
-                  mapImageRef as unknown as React.RefObject<HTMLDivElement>
+                  mapImageRef as unknown as React.RefObject<HTMLDivElement | null>
                 }
                 scale={scale}
                 isDragging={isDraggingZone}

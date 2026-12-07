@@ -114,7 +114,7 @@ const ShelfCategoryTable: FC<{
   setSelectId: React.Dispatch<React.SetStateAction<string>>;
 }> = ({ setOpen, setSelectId }) => {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useShelfCategory();
+  const { data, isPending: isLoading } = useShelfCategory();
   const { t } = useTranslation();
   const [messageApi, contextHolders] = message.useMessage();
 

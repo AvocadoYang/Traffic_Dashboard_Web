@@ -1,97 +1,109 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string, boolean, date, number } from "yup";
+import { z } from "zod";
 import api from "./axiosClient";
 
-const levelSchema = object({
-  levelName: string().optional().nullable(),
-  booked: boolean().optional().nullable(),
-  cargo_limit: number().optional(),
-  disable: boolean().optional(),
-  hasCargo: boolean().optional(),
-});
+const levelSchema = z
+  .looseObject({
+    levelName: z.string().nullish(),
+    booked: z.boolean().nullish(),
+    cargo_limit: z.number().optional(),
+    disable: z.boolean().optional(),
+    hasCargo: z.boolean().optional(),
+  })
+  .prefault({});
 
-export const layerSchema = object().test(
-  "is-layer-type",
-  "useLocationInvalid layer format",
-  (value) => {
+export const layerSchema = z
+  .looseObject({})
+  .refine((value) => {
     if (!value || Object.keys(value).length === 0) return true;
 
     if (typeof value !== "object" || Array.isArray(value)) return false;
 
     for (const key in value) {
       const levelValue = value[key];
-      const valid = levelSchema.isValidSync(levelValue);
+      const valid = levelSchema.safeParse(levelValue).success;
       if (!valid) return false;
     }
 
     return true;
-  },
-);
+  }, "useLocationInvalid layer format")
+  .prefault({});
 
 const getLocations = async () => {
   const { data } = await api.get<unknown>("api/test/locations");
   const schema = () =>
-    object({
-      chargingStations: array(
-        object({
-          locationId: string().optional(),
-          isInService: boolean().optional(),
-          booker: string().optional().nullable(),
-          info: object({
-            responseTime: date().optional(),
-            current: object({
-              AUTO_MODE: boolean().optional(),
-              COMPLETE: boolean().optional(),
-              FAULT: boolean().optional(),
-              PROCESS: boolean().optional(),
-              STANDBY: boolean().optional(),
-            }).optional(),
-            error: object({
-              MODULE_COMMUNICATION_FAILURE: boolean().optional(),
-              REVERSE_BATTERY_CONNECTION: boolean().optional(),
-              BATTERY_NOT_CONNECTED: boolean().optional(),
-              SHORT_CIRCUIT: boolean().optional(),
-              OVER_VOLTAGE: boolean().optional(),
-              OVER_CURRENT: boolean().optional(),
-              TOTAL_FAULT: boolean().optional(),
-            }).optional(),
-            other: object({
-              INFRARED_IN_PLACE: boolean().optional(),
-              COMPRESS: boolean().optional(),
-              SCALING_FAILURE: boolean().optional(),
-              REACH_OUT_CHARGE: boolean().optional(),
-              RETURNING: boolean().optional(),
-              IS_STRETCHING_OUT: boolean().optional(),
-              RESET: boolean().optional(),
-            }).optional(),
+    z.looseObject({
+      chargingStations: z.array(
+        z
+          .looseObject({
+            locationId: z.string().optional(),
+            isInService: z.boolean().optional(),
+            booker: z.string().nullish(),
+            info: z
+              .looseObject({
+                responseTime: z.coerce.date().optional(),
+                current: z
+                  .looseObject({
+                    AUTO_MODE: z.boolean().optional(),
+                    COMPLETE: z.boolean().optional(),
+                    FAULT: z.boolean().optional(),
+                    PROCESS: z.boolean().optional(),
+                    STANDBY: z.boolean().optional(),
+                  })
+                  .prefault({}),
+                error: z
+                  .looseObject({
+                    MODULE_COMMUNICATION_FAILURE: z.boolean().optional(),
+                    REVERSE_BATTERY_CONNECTION: z.boolean().optional(),
+                    BATTERY_NOT_CONNECTED: z.boolean().optional(),
+                    SHORT_CIRCUIT: z.boolean().optional(),
+                    OVER_VOLTAGE: z.boolean().optional(),
+                    OVER_CURRENT: z.boolean().optional(),
+                    TOTAL_FAULT: z.boolean().optional(),
+                  })
+                  .prefault({}),
+                other: z
+                  .looseObject({
+                    INFRARED_IN_PLACE: z.boolean().optional(),
+                    COMPRESS: z.boolean().optional(),
+                    SCALING_FAILURE: z.boolean().optional(),
+                    REACH_OUT_CHARGE: z.boolean().optional(),
+                    RETURNING: z.boolean().optional(),
+                    IS_STRETCHING_OUT: z.boolean().optional(),
+                    RESET: z.boolean().optional(),
+                  })
+                  .prefault({}),
+              })
+              .nullable()
+              .prefault({}),
           })
-            .optional()
-            .nullable(),
-        }).required(),
-      ).required(),
-      cargoArea: array(
-        object({
-          locationId: string().optional(),
-          booker: string().optional().nullable(),
-          occupier: string().optional().nullable(),
+          .prefault({}),
+      ),
+      cargoArea: z.array(
+        z.looseObject({
+          locationId: z.string().optional(),
+          booker: z.string().nullish(),
+          occupier: z.string().nullish(),
           layer: layerSchema.optional(),
-          isDropping: boolean().optional(),
-          lastUpdated: string().required(),
-        }).required(),
-      ).required(),
-    }).required();
+          isDropping: z.boolean().optional(),
+          lastUpdated: z.string(),
+        }),
+      ),
+    });
   try {
-    await schema().validate(data);
+    await schema().parseAsync(data);
   } catch (error) {
     console.log("use loaction has error");
     console.log(error);
     // 這邊如果有報錯 可以把require 改optional
   }
-  const result = await schema().validate(data);
+  const result = await schema().parseAsync(data);
   return result;
 };
 const useLocation = () => {
-  return useQuery(["locations"], getLocations, {
+  return useQuery({
+    queryKey: ["locations"],
+    queryFn: getLocations,
     refetchInterval: 3000,
   });
 };

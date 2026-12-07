@@ -1,32 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
-import { InferType, array, object, string, number, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  name: string().nullable(), // use string().nullable() for nullable strings
-  description: string().nullable(),
-  disable: boolean(),
-  isManualMode: boolean(),
-  isRunning: boolean(),
-  hasCargoSignal: boolean(),
-  locationId: string().required(), // locationId is required
-  forkHeight: number(),
-  cargo: array(), // Use array() for empty arrays
-  status: number(),
-  elevatorDBId: string(),
-  loadMissionId: string().nullable(),
-  offloadMissionId: string().nullable(),
-  booker: string().nullable(),
-  occupier: string().nullable(),
-  loadPriority: number().required(),
-  offloadPriority: number().required(),
-}).optional();
+const schema = z.object({
+  name: z.string().nullish(), // use string().nullable() for nullable strings
+  description: z.string().nullish(),
+  disable: z.boolean().optional(),
+  isManualMode: z.boolean().optional(),
+  isRunning: z.boolean().optional(),
+  hasCargoSignal: z.boolean().optional(),
+  locationId: z.string(), // locationId is required
+  forkHeight: z.number().optional(),
+  cargo: z.array(z.unknown()).optional(), // Use array() for empty arrays
+  status: z.number().optional(),
+  elevatorDBId: z.string().optional(),
+  loadMissionId: z.string().nullish(),
+  offloadMissionId: z.string().nullish(),
+  booker: z.string().nullish(),
+  occupier: z.string().nullish(),
+  loadPriority: z.number(),
+  offloadPriority: z.number(),
+});
 
 const getData = async (locationId: string) => {
   const { data } = await client.get<unknown>(
-    `api/setting/elevator-info?locationId=${locationId}`
+    `api/setting/elevator-info?locationId=${locationId}`,
   );
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result;
 };
 

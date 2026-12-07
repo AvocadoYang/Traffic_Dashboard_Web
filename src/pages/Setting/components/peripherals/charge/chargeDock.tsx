@@ -59,7 +59,7 @@ const ChargeDockSetting: React.FC = () => {
   // 1. 取得充電站對接設定列表
   const {
     data: stations = [],
-    isLoading,
+    isPending: isLoading,
     isFetching,
     refetch,
   } = useQuery<ChargeStationConfig[]>({

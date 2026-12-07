@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
-import { array, object, string, boolean, number, InferType } from "yup";
+import { z } from "zod";
 import { Fork_Action } from "@/types/forkAction";
 
 const getRelateTask = async (key: string) => {
@@ -8,7 +8,7 @@ const getRelateTask = async (key: string) => {
     "api/setting/relative-task-fork",
     {
       key,
-    }
+    },
   );
 
   return data as Fork_Action[];
@@ -24,7 +24,7 @@ const useTaskFork = (key: string) => {
       if (!data) return [];
       const newData = [...data];
       return newData.sort(
-        (a, b) => (a?.process_order || 0) - (b?.process_order || 0)
+        (a, b) => (a?.process_order || 0) - (b?.process_order || 0),
       );
     },
     staleTime: Infinity,

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, mixed, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export type DispatchButtonType = "NORMAL" | "DYNAMIC" | "MIR" | "TRANSFER";
@@ -108,80 +108,77 @@ export interface DispatchPage {
   cellColors: Record<string, string>;
 }
 
-const buttonSchema = object({
-  id: string().required(),
-  page_id: string().required(),
-  x: number().required(),
-  y: number().required(),
-  width: number().required(),
-  height: number().required(),
-  label: string().required(),
-  color: string().required(),
-  fontColor: string().required(),
-  fontSize: number().required(),
-  fontWeight: number().required(),
-  dispatch_type: mixed<DispatchButtonType>()
-    .oneOf(["NORMAL", "DYNAMIC", "MIR", "TRANSFER"])
-    .required(),
-  amrId: string().nullable().default(null),
-  missionTitleId: string().nullable().default(null),
-  ept_s: string().nullable().default(null),
-  ept_d: string().nullable().default(null),
-  missionName: string().nullable().default(null),
-  transfer_rule_id: string().nullable().default(null),
-  priority: number().required(),
+const buttonSchema = z.looseObject({
+  id: z.string(),
+  page_id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+  label: z.string(),
+  color: z.string(),
+  fontColor: z.string(),
+  fontSize: z.number(),
+  fontWeight: z.number(),
+  dispatch_type: z.enum(["NORMAL", "DYNAMIC", "MIR", "TRANSFER"]),
+  amrId: z.string().nullish().default(null),
+  missionTitleId: z.string().nullish().default(null),
+  ept_s: z.string().nullish().default(null),
+  ept_d: z.string().nullish().default(null),
+  missionName: z.string().nullish().default(null),
+  transfer_rule_id: z.string().nullish().default(null),
+  priority: z.number(),
 });
 
-const widgetSchema = object({
-  id: string().required(),
-  page_id: string().required(),
-  widget_type: mixed<DispatchWidgetType>()
-    .oneOf([
-      "MISSION_LIST",
-      "AMR_STATUS",
-      "MAP_VIEW",
-      "TEXT",
-      "QUICK_MISSION",
-      "STATS_CHART",
-    ])
-    .required(),
-  x: number().required(),
-  y: number().required(),
-  width: number().required(),
-  height: number().required(),
-  title: string().nullable().default(null),
-  amrId: string().nullable().default(null),
-  fontColor: string().nullable().default(null),
-  fontSize: number().nullable().default(null),
-  fontWeight: number().nullable().default(null),
-  visibleFields: array(string().required()).nullable().default(null),
-  chartConfig: object({
-    metric: mixed<StatsMetric>().oneOf([...STATS_METRICS]).required(),
-    dateRangeDays: number().required(),
-    rangeMode: mixed<StatsRangeMode>()
-      .oneOf(["relative", "absolute"])
-      .default("relative"),
-    startDate: string().nullable().default(null),
-    endDate: string().nullable().default(null),
-  })
+const widgetSchema = z.looseObject({
+  id: z.string(),
+  page_id: z.string(),
+  widget_type: z.enum([
+    "MISSION_LIST",
+    "AMR_STATUS",
+    "MAP_VIEW",
+    "TEXT",
+    "QUICK_MISSION",
+    "STATS_CHART",
+  ]),
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+  title: z.string().nullish().default(null),
+  amrId: z.string().nullish().default(null),
+  fontColor: z.string().nullish().default(null),
+  fontSize: z.number().nullish().default(null),
+  fontWeight: z.number().nullish().default(null),
+  visibleFields: z.array(z.string()).nullish().default(null),
+  chartConfig: z
+    .looseObject({
+      metric: z.custom<StatsMetric>((v) =>
+        ([...STATS_METRICS] as readonly unknown[]).includes(v),
+      ),
+      dateRangeDays: z.number(),
+      rangeMode: z.enum(["relative", "absolute"]).nullish().default("relative"),
+      startDate: z.string().nullish().default(null),
+      endDate: z.string().nullish().default(null),
+    })
     .nullable()
     .default(null),
 });
 
-const pageSchema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    order: number().required(),
-    buttons: array(buttonSchema).required(),
-    widgets: array(widgetSchema).required(),
-    cellColors: object().nullable().default(null),
-  }).required(),
-).required();
+const pageSchema = z.array(
+  z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    order: z.number(),
+    buttons: z.array(buttonSchema),
+    widgets: z.array(widgetSchema),
+    cellColors: z.looseObject({}).nullable().default(null),
+  }),
+);
 
 const getDispatchPages = async () => {
   const { data } = await client.get<unknown>("api/setting/dispatch-page");
-  const pages = (await pageSchema.validate(data)) as DispatchPage[];
+  const pages = (await pageSchema.parseAsync(data)) as DispatchPage[];
   return pages.map((page) => ({
     ...page,
     cellColors: page.cellColors ?? {},

@@ -83,7 +83,7 @@ const SchedulePanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useSchedule();
+  const { data, isPending: isLoading, isFetching, refetch } = useSchedule();
   const amrOptions = useAmrOptions();
   const missionOptions = useNormalMissionOptions();
 
@@ -292,7 +292,7 @@ const SchedulePanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={() => addMutation.mutate()}
-            disabled={addMutation.isLoading}
+            disabled={addMutation.isPending}
           >
             <PlusOutlined />
             {t("utils.add")}
@@ -377,7 +377,7 @@ const SchedulePanel: FC = () => {
         title={t("mission.schedule_mission.schedule_mission")}
         onCancel={closeEdit}
         onOk={submitEdit}
-        confirmLoading={updateMutation.isLoading}
+        confirmLoading={updateMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

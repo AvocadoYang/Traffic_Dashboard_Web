@@ -9,24 +9,24 @@ import {
   switchMap,
 } from "rxjs";
 import { isDefined } from "ts-extras";
-import { array, object, string, ValidationError } from "yup";
+import { z } from "zod";
 import { deepEqual } from "@/utils/deepEqual";
 
 const schema = () =>
-  object({
-    locations: array(
-      object({
-        locationId: string().required(),
-        amrId: string().required(),
-      }).required(),
-    ).required(),
-    roads: array(
-      object({
-        roadId: string().required(),
-        amrId: string().required(),
-      }).required(),
-    ).required(),
-  }).required();
+  z.object({
+    locations: z.array(
+      z.object({
+        locationId: z.string(),
+        amrId: z.string(),
+      }),
+    ),
+    roads: z.array(
+      z.object({
+        roadId: z.string(),
+        amrId: z.string(),
+      }),
+    ),
+  });
 
 export const claimedResource$ = fromEventPattern(
   (next) => {
@@ -40,21 +40,19 @@ export const claimedResource$ = fromEventPattern(
   switchMap((msg) =>
     from(
       schema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
           console.error(
             "claimed-resources socket schema mismatch: ",
-            err.value,
+            err.issues,
           );
           return undefined;
         }),
     ),
   ),
   filter(isDefined),
-  distinctUntilChanged(
-    (prev, curr) => deepEqual(prev, curr),
-  ),
+  distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
   share(),
 );
 

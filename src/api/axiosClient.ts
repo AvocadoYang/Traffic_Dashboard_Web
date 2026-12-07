@@ -44,7 +44,7 @@ client.interceptors.response.use(
     // 各畫面原本顯示 response.data.message 的地方就會顯示這句
     const data = err?.response?.data;
     if (err?.response?.status === 403 && data && typeof data.permission === "string") {
-      const t = i18next.t as (key: string, opt?: Record<string, unknown>) => string;
+      const t = i18next.t as unknown as (key: string, opt?: Record<string, unknown>) => string;
       const text = t("permission.denied", { name: t(permissionLabelKeyOf(data.permission)) });
       // 翻譯還沒載入 (i18next 還沒 init) 就留後端的原文
       if (text) data.message = text;

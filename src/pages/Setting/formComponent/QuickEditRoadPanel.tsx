@@ -316,7 +316,7 @@ const QuickEditRoadPanel: React.FC<{
             <Button
               type="primary"
               onClick={() => submit()}
-              loading={saveRoadMutation.isLoading}
+              loading={saveRoadMutation.isPending}
               disabled={quickRoadArr.length < 2}
               style={{ width: "100%" }}
             >

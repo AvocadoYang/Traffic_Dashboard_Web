@@ -1,4 +1,4 @@
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { useQuery } from "@tanstack/react-query";
 
@@ -8,19 +8,22 @@ const getData = async () => {
   );
 
   const schema = () =>
-    array(
-      object({
-        id: string().required(),
-        amrId: array(string().required()).required(),
-        active: boolean().required(),
-        taskName: string().required(),
-        taskId: string().required(),
-      }).required(),
-    ).required();
+    z.array(
+      z.object({
+        id: z.string(),
+        amrId: z.array(z.string()),
+        active: z.boolean(),
+        taskName: z.string(),
+        taskId: z.string(),
+      }),
+    );
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 export const useAbortMissionWhenHasCargo = () => {
-  return useQuery(["abort-mission-when-has-cargo"], getData);
+  return useQuery({
+    queryKey: ["abort-mission-when-has-cargo"],
+    queryFn: getData,
+  });
 };

@@ -1,7 +1,7 @@
 import { filter, from, fromEventPattern, share, switchMap, tap } from "rxjs";
 import { io } from "./socketConnect";
 import { isDefined } from "ts-extras";
-import { array, object, string, ValidationError } from "yup";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 
 type WarningData = {
@@ -11,18 +11,20 @@ type WarningData = {
 };
 
 const schema = () =>
-  array(
-    object({
-      amrId: string().required(),
-      message: array(
-        object({
-          warningId: string().required(),
-          info: string().required(),
-          debug: string(),
-        }),
-      ).required(),
-    }),
-  );
+  z
+    .array(
+      z.object({
+        amrId: z.string(),
+        message: z.array(
+          z.object({
+            warningId: z.string(),
+            info: z.string(),
+            debug: z.string().optional(),
+          }),
+        ),
+      }),
+    )
+    .optional();
 
 export const warningId$ = fromEventPattern(
   (next) => {
@@ -36,12 +38,12 @@ export const warningId$ = fromEventPattern(
   switchMap((msg) =>
     from(
       schema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
           console.error(
             "claimed-resources socket schema mismatch: ",
-            err.value,
+            err.issues,
           );
           return undefined;
         }),

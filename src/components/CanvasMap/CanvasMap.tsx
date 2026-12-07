@@ -143,9 +143,9 @@ type Props = {
    * 給舊的編輯 hook 用 (useMousePoint、useZoneFrame…): 它們拿底圖 <img> 的
    * getBoundingClientRect() 和 Scale atom 換算座標, 底圖就在跟著平移縮放的那一層, 照樣算得對
    */
-  mapImageRef?: RefObject<HTMLImageElement>;
+  mapImageRef?: RefObject<HTMLImageElement | null>;
   /** 地圖最外層 (滑鼠事件都會冒泡到這裡) */
-  wrapRef?: RefObject<HTMLDivElement>;
+  wrapRef?: RefObject<HTMLDivElement | null>;
   /** 拿到 CanvasMapApi */
   apiRef?: MutableRefObject<CanvasMapApi | null>;
   /** 左鍵在底層畫布上按下: 回傳 true 表示外面接手了 (例如從點位拉路線), 這次不拖地圖 */
@@ -183,7 +183,7 @@ const CanvasMap: FC<Props> = ({
   onCanvasPointerDown,
   onZoneEdit,
 }) => {
-  const { data, isLoading, isError } = useMap();
+  const { data, isPending: isLoading, isError } = useMap();
   const { data: names } = useName();
   const { data: robotTypes } = useAMRsample();
 

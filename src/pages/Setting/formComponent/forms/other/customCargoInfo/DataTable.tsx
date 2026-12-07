@@ -152,7 +152,7 @@ const DataTable: FC = () => {
               ...values,
             })
           }
-          loading={editMutation.isLoading}
+          loading={editMutation.isPending}
         />
       )}
     </>

@@ -1,9 +1,8 @@
 import { filter, from, fromEventPattern, share, switchMap, tap } from "rxjs";
 import { io } from "./socketConnect";
 import { isDefined } from "ts-extras";
-import {  array, boolean, object, string, ValidationError } from "yup";
+import { z } from "zod";
 import { useEffect, useState } from "react";
-
 
 export interface UserConformData {
   amrId: string;
@@ -91,14 +90,9 @@ export const useConformManager = () => {
   return pendingTasks;
 };
 
+const initSchema = () => z.array(z.string().optional()).optional();
 
-const initSchema = () =>
-      array(
-        string().optional()
-    ).optional()
-
-
- export const initUserConformStep$ = fromEventPattern(
+export const initUserConformStep$ = fromEventPattern(
   (next) => {
     io.on("init-user-conform-next-step-list", next);
     return next;
@@ -110,12 +104,12 @@ const initSchema = () =>
   switchMap((msg) =>
     from(
       initSchema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
           console.error(
             "claimed-resources socket schema mismatch: ",
-            err.value,
+            err.issues,
           );
           return undefined;
         }),
@@ -124,7 +118,6 @@ const initSchema = () =>
   filter(isDefined),
   share(),
 );
-
 
 export const useInitUserConformTaskStep = () => {
   const [ucts, setUcts] = useState<string[]>([]);
@@ -140,10 +133,10 @@ export const useInitUserConformTaskStep = () => {
 };
 
 export enum Peripheral_Task_Request {
-  NULL = 'NULL',
-  USER_CONFORM_NEXT_TASK_STEP = 'USER_CONFORM_NEXT_TASK_STEP',
-  OPEN_ROLLING_DOOR = 'OPEN_ROLLING_DOOR',
-  CLOSE_ROLLING_DOOR = 'CLOSE_ROLLING_DOOR',
-  READ_ROLLING_DOOR_OPEN = 'READ_ROLLING_DOOR_OPEN',
-  READ_ROLLING_DOOR_CLOSE = 'READ_ROLLING_DOOR_CLOSE',
+  NULL = "NULL",
+  USER_CONFORM_NEXT_TASK_STEP = "USER_CONFORM_NEXT_TASK_STEP",
+  OPEN_ROLLING_DOOR = "OPEN_ROLLING_DOOR",
+  CLOSE_ROLLING_DOOR = "CLOSE_ROLLING_DOOR",
+  READ_ROLLING_DOOR_OPEN = "READ_ROLLING_DOOR_OPEN",
+  READ_ROLLING_DOOR_CLOSE = "READ_ROLLING_DOOR_CLOSE",
 }

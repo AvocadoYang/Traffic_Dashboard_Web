@@ -131,7 +131,7 @@ const RoadQuickPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={save}
-            disabled={saveMutation.isLoading || roadArr.length < 2}
+            disabled={saveMutation.isPending || roadArr.length < 2}
           >
             <SaveOutlined />
             {t("edit_road_panel.add")}

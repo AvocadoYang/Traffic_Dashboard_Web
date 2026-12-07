@@ -18,7 +18,7 @@ const MissionCargoEvents: FC<{
   onLocate?: () => void;
 }> = ({ missionId, onLocate }) => {
   const { t } = useTranslation();
-  const { data, isLoading } = useCargoByMission(missionId);
+  const { data, isPending: isLoading } = useCargoByMission(missionId);
 
   const columns: ColumnsType<CargoMissionEvent> = [
     {

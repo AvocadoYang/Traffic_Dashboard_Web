@@ -10,12 +10,12 @@ const generateWebSessionId = () => `${Date.now()}-${Math.random() * 100}`;
 const CENTER: JoystickValue = { x: 0, y: 0 };
 
 export const useJoystickControl = (amrId: string) => {
-  const webSessionIdRef = useRef<string>();
+  const webSessionIdRef = useRef<string | undefined>(undefined);
   if (!webSessionIdRef.current)
     webSessionIdRef.current = generateWebSessionId();
 
   const latestRef = useRef<JoystickValue>(CENTER);
-  const timerRef = useRef<ReturnType<typeof setInterval>>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   const send = useCallback(
     (value: JoystickValue) => {
