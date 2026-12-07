@@ -551,6 +551,8 @@
     "events_none": "No alarms, e-stops, disconnects or cargo moves in this period",
     "label_mission": "Mission: {{name}}",
     "label_cargo": "Cargo: {{name}}",
+    "mission_detail": "Details",
+    "no_mission_now": "{{id}} had no mission at this time",
     "range_clamped": "Replay is limited to 6 hours; showing up to {{end}}. Pick a later start to see more",
     "cargo_title": "Cargo at {{id}} ({{time}})",
     "cargo_none": "No cargo here at this time",

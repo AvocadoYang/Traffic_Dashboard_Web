@@ -551,6 +551,8 @@
     "events_none": "這段時間沒有告警、急停、斷線或取放貨",
     "label_mission": "任務: {{name}}",
     "label_cargo": "貨物: {{name}}",
+    "mission_detail": "詳情",
+    "no_mission_now": "{{id}} 這個時間沒有在跑任務",
     "range_clamped": "一次最多回放 6 小時, 已改成只看到 {{end}}。要看更後面的時間請重新選起點",
     "cargo_title": "{{id}} 的貨物 ({{time}})",
     "cargo_none": "這個時間點這裡沒有貨",

@@ -74,7 +74,7 @@ export const useTrackHeat = (range: TrackRange | null, cell: number) =>
   });
 
 /** 回放時間軸上的事件 (後端 /api/amr/track-events): 告警、警告、急停、斷線、定位失準、換 AP */
-export type TimelineEventKind = "alarm" | "warning" | "estop" | "disconnect" | "localization" | "roam" | "load" | "offload";
+export type TimelineEventKind = "alarm" | "warning" | "estop" | "disconnect" | "localization" | "roam" | "load" | "offload" | "mission_start" | "mission_end";
 export type TimelineEvent = { at: number; kind: TimelineEventKind; amrId: string; text: string; x?: number; y?: number; missionId?: string };
 export type TimelineEventsData = { from: number; to: number; truncated: boolean; events: TimelineEvent[] };
 

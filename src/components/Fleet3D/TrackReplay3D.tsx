@@ -11,6 +11,7 @@ import type { StoredSpan, TrackCarryData, TimelineEvent, TimelineEventKind, Trac
 import { buildMapImageMatrix, getMapCanvas, mapImageModeAtom, resolveColors, themeAtom } from "@/theme";
 import { amrColor } from "@/components/CanvasMap/draw";
 import { isPointAreaType } from "@/utils/map/areaTypes";
+import MissionDetailModal from "@/components/MissionDetail/MissionDetailModal";
 import Devices3D, { CargoHistory } from "./Devices3D";
 import { devicePlacements } from "./devicePlacement";
 import type { CargoPanelTarget } from "@/components/CargoPanel/state";
@@ -146,6 +147,8 @@ const EVENT_COLOR: Record<TimelineEventKind, string> = {
   roam: "#13c2c2",
   load: "#52c41a",
   offload: "#a0d911",
+  mission_start: "#2f54eb",
+  mission_end: "#597ef7",
 };
 /** 跳到事件前幾毫秒 (先看到事情發生前一點點) */
 const EVENT_LEAD_MS = 5000;
@@ -224,6 +227,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
   }, [carry, replay, time]);
   // 在點位上的貨沒變就不重畫設備 (時間每 0.1 秒更新一次, 貨很少變)
   const storedKey = activeStored.map((s) => `${s.cargoId}@${s.kind}:${s.locationId}:${s.level ?? ""}`).join("|");
+  const [missionId, setMissionId] = useState<string | null>(null);
   const [picked, setPicked] = useState<CargoPanelTarget | null>(null);
   const matches = useCallback(
     (s: StoredSpan, type: CargoPanelTarget["type"], locationId: string, level?: number) =>
@@ -243,6 +247,15 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
   );
   const pickedCargo = picked ? activeStored.filter((s) => matches(s, picked.type, picked.locationId, picked.level)) : [];
   const placements = useMemo(() => (map ? devicePlacements(map.locations, map.roads ?? []) : []), [map]);
+
+  /** 點車: 開那一刻這台車在跑的任務詳情 */
+  const openMissionOf = (amrId: string) => {
+    if (!carry || !replay) return;
+    const at = replay.from + timeRef.current;
+    const m = carry.missions.filter((x) => x.amrId === amrId && x.from <= at && (x.to === null || x.to >= at)).pop();
+    if (m) setMissionId(m.id);
+    else void message.info(t("fleet_replay.no_mission_now", { id: amrId }));
+  };
 
   const source = useCallback(
     (id: string, out: VehicleFrame) => {
@@ -362,6 +375,18 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
           <span>
             {e.amrId} · {e.text}
           </span>
+          {e.missionId && (
+            <span
+              role="button"
+              style={{ marginLeft: "auto", color: "var(--c-primary, #1677ff)" }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                setMissionId(e.missionId!);
+              }}
+            >
+              {t("fleet_replay.mission_detail")}
+            </span>
+          )}
         </button>
       ))}
       {eventsTruncated && <div style={{ padding: 6, fontSize: 12 }}>{t("fleet_replay.events_truncated")}</div>}
@@ -425,6 +450,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
               const common = {
                 id: v.amrId,
                 source,
+                onSelect: openMissionOf,
                 labelOnHover: false,
                 label: <VehicleLabel name={v.amrId} color={amrColor(v.amrId)} lines={carryLines(v.amrId, time)} />,
               };
@@ -528,6 +554,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
           ))
         )}
       </Modal>
+      <MissionDetailModal missionId={missionId} onClose={() => setMissionId(null)} />
       {mode === "replay" && focusAmr && (
         <div className="focus">
           <Tag closable onClose={onClearFocus} color="blue">
