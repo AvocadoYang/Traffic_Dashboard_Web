@@ -1,5 +1,5 @@
 import { FC, lazy, Suspense, useMemo, useState } from "react";
-import { Alert, DatePicker, Empty, Segmented, Select, Spin } from "antd";
+import { Alert, DatePicker, message, Empty, Segmented, Select, Spin } from "antd";
 import Layout, { Content } from "antd/es/layout/layout";
 import dayjs, { Dayjs } from "dayjs";
 import { useSearchParams } from "react-router-dom";
@@ -18,7 +18,7 @@ import {
 } from "@/components/Fleet3D/heatColors";
 import type { HeatCell } from "@/api/useTrackArchive";
 import useMap from "@/api/useMap";
-import { useTrackEvents, useTrackHeat, useTrackReplay } from "@/api/useTrackArchive";
+import { useTrackCarry, useTrackEvents, useTrackHeat, useTrackReplay } from "@/api/useTrackArchive";
 import { parseReplayParams } from "@/utils/replayLink";
 import { reportFeatureUse } from "@/api/useAchievements";
 import { mq } from "@/styles/responsive";
@@ -162,6 +162,7 @@ const FleetReplay: FC = () => {
   const replayQ = useTrackReplay(mode === "replay" ? range : null);
   const heatQ = useTrackHeat(mode === "heat" ? range : null, cell);
   const eventsQ = useTrackEvents(mode === "replay" ? range : null);
+  const carryQ = useTrackCarry(mode === "replay" ? range : null);
   const active = mode === "replay" ? replayQ : heatQ;
 
   const preset = (ms: number) => setRange({ from: Date.now() - ms, to: Date.now() });
@@ -169,13 +170,15 @@ const FleetReplay: FC = () => {
     if (!v?.[0] || !v[1]) return;
     const from = v[0].valueOf();
     const to = Math.min(v[1].valueOf(), from + MAX_RANGE_MS);
+    // 一次最多看 6 小時: 選更長的只取開頭那 6 小時, 要讓人知道, 不然那段沒有車會以為壞了
+    if (v[1].valueOf() > to) void message.warning(t("fleet_replay.range_clamped", { end: dayjs(to).format("MM/DD HH:mm") }));
     setRange({ from, to });
   };
 
   // 熱點: 熱度最高的幾格, 標示離哪個點位最近
   const hotspots = useMemo(() => {
     const heat = heatQ.data;
-    if (mode !== "heat" || !heat) return [];
+    if (mode !== "heat" || !heat?.cells) return [];
     const locations = map?.locations ?? [];
     return heat.cells
       .filter((c) => badness(c, metric) !== null)
@@ -197,8 +200,8 @@ const FleetReplay: FC = () => {
   if (mode === "heat" && heatQ.data) reportFeatureUse("fleet_heatmap");
   const empty =
     mode === "replay"
-      ? !replayQ.data?.vehicles.length
-      : !heatQ.data?.cells.some((c) => {
+      ? !replayQ.data?.vehicles?.length
+      : !heatQ.data?.cells?.some((c) => {
           // 延遲 / 訊號: 有值就算有資料 (0 ms 也是資料); 車流 / 事件次數: 大於 0 才算
           const v = heatValue(c, metric);
           return metric === "latency" || metric === "wifi" ? v !== null : (v ?? 0) > 0;
@@ -305,6 +308,7 @@ const FleetReplay: FC = () => {
                     metric={metric}
                     events={eventsQ.data?.events ?? []}
                     eventsTruncated={!!eventsQ.data?.truncated}
+                    carry={carryQ.data ?? null}
                     focusAmr={focusAmr}
                     onClearFocus={() => setFocusAmr(null)}
                   />
