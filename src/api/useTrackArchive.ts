@@ -74,7 +74,7 @@ export const useTrackHeat = (range: TrackRange | null, cell: number) =>
   });
 
 /** 回放時間軸上的事件 (後端 /api/amr/track-events): 告警、警告、急停、斷線、定位失準、換 AP */
-export type TimelineEventKind = "alarm" | "warning" | "estop" | "disconnect" | "localization" | "roam" | "load" | "offload" | "mission_start" | "mission_end";
+export type TimelineEventKind = "alarm" | "warning" | "estop" | "disconnect" | "localization" | "roam" | "load" | "offload";
 export type TimelineEvent = { at: number; kind: TimelineEventKind; amrId: string; text: string; x?: number; y?: number; missionId?: string };
 export type TimelineEventsData = { from: number; to: number; truncated: boolean; events: TimelineEvent[] };
 
@@ -95,7 +95,25 @@ export const useTrackEvents = (range: TrackRange | null) =>
 
 /** 回放時每台車載著什麼貨、在跑哪個任務 (後端 /api/amr/track-carry, 從貨物紀錄和任務表拼出來) */
 export type CarrySpan = { amrId: string; from: number; to: number | null; cargoId: string; label: string; missionId: string | null };
-export type MissionSpan = { id: string; amrId: string; from: number; to: number | null; name: string; status: number };
+export type MissionSpan = {
+  id: string;
+  amrId: string;
+  /** 開始跑的時間; 還沒開始跑就是建立時間 */
+  from: number;
+  to: number | null;
+  startedAt: number | null;
+  createdAt: number | null;
+  assignedAt: number | null;
+  name: string;
+  fullName: string[];
+  subName: string | null;
+  status: number;
+  order: number;
+  info: string | null;
+  message: string | null;
+  cancelReason: number | null;
+  dispatchReason: number | null;
+};
 /** 貨放在地圖點位上的一段時間 (to = null: 到查詢結束還在) */
 export type StoredSpan = {
   cargoId: string;

@@ -11,6 +11,8 @@ import type { StoredSpan, TrackCarryData, TimelineEvent, TimelineEventKind, Trac
 import { buildMapImageMatrix, getMapCanvas, mapImageModeAtom, resolveColors, themeAtom } from "@/theme";
 import { amrColor } from "@/components/CanvasMap/draw";
 import { isPointAreaType } from "@/utils/map/areaTypes";
+import MissionTable, { MissionTableReplay } from "@/pages/Main/Mission_Card/components/MissionTable";
+import type { MissionInfo } from "@/sockets/useMissions";
 import MissionDetailModal from "@/components/MissionDetail/MissionDetailModal";
 import Devices3D, { CargoHistory } from "./Devices3D";
 import { devicePlacements } from "./devicePlacement";
@@ -34,6 +36,9 @@ import { incidentLoadedAt, incidentPoseAt } from "./incidentTimeline";
  * 播的時候時間放在 ref 裡, 車每一幀自己讀, 不用每一幀重畫 React; 時間軸一秒更新十次。
  */
 
+/** 後端 MissionStatus 數字 -> 任務表用的狀態代號 */
+const MISSION_STATUS_KEY = ["pending", "assigned", "executing", "completed", "aborting", "canceled", "waiting"];
+
 const SPEEDS = [1, 5, 15, 60, 300];
 /** 最後一筆位置之後多久沒資料就當作車不在了 (ms): 後端每分鐘至少補一筆, 兩分鐘沒有就是離線 */
 const GONE_MS = 130_000;
@@ -44,7 +49,22 @@ const Root = styled.div`
   height: 100%;
   min-height: 0;
 
-  > .scene {
+  > .top {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 8px;
+  }
+  > .top > .missions {
+    flex: 0 0 min(34%, 460px);
+    overflow: auto;
+    border-left: 1px solid var(--c-border);
+    background: var(--c-bg-subtle);
+    .replay-active-row > td {
+      background: var(--c-primary-soft, rgba(22, 119, 255, 0.12)) !important;
+    }
+  }
+  .top > .scene {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
@@ -147,8 +167,6 @@ const EVENT_COLOR: Record<TimelineEventKind, string> = {
   roam: "#13c2c2",
   load: "#52c41a",
   offload: "#a0d911",
-  mission_start: "#2f54eb",
-  mission_end: "#597ef7",
 };
 /** 跳到事件前幾毫秒 (先看到事情發生前一點點) */
 const EVENT_LEAD_MS = 5000;
@@ -212,7 +230,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
     if (!carry || !replay) return [];
     const at = replay.from + rel;
     const lines: string[] = [];
-    const mission = carry.missions.filter((m) => m.amrId === amrId && m.from <= at && (m.to === null || m.to >= at)).pop();
+    const mission = carry.missions.filter((m) => m.amrId === amrId && m.startedAt !== null && m.from <= at && (m.to === null || m.to >= at)).pop();
     if (mission) lines.push(t("fleet_replay.label_mission", { name: mission.name }));
     const cargo = carry.cargo.filter((c) => c.amrId === amrId && c.from <= at && (c.to === null || c.to >= at));
     if (cargo.length) lines.push(t("fleet_replay.label_cargo", { name: cargo.map((c) => c.label).join(", ") }));
@@ -248,11 +266,58 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
   const pickedCargo = picked ? activeStored.filter((s) => matches(s, picked.type, picked.locationId, picked.level)) : [];
   const placements = useMemo(() => (map ? devicePlacements(map.locations, map.roads ?? []) : []), [map]);
 
+  /** 回放這段時間的任務, 整理成首頁任務表的格式 */
+  const panelMissions = useMemo<MissionInfo[]>(
+    () =>
+      (carry?.missions ?? []).map((m) => ({
+        missionId: m.id,
+        amrId: m.amrId,
+        full_name: m.fullName,
+        sub_name: m.subName ?? "",
+        category: [],
+        missionType: "custom",
+        missionStatus: MISSION_STATUS_KEY[m.status] ?? "pending",
+        status: m.status,
+        createdAt: m.createdAt ? new Date(m.createdAt) : undefined,
+        assignedAt: m.assignedAt ? new Date(m.assignedAt) : undefined,
+        startedAt: m.startedAt ? new Date(m.startedAt) : undefined,
+        completedAt: m.to ? new Date(m.to) : undefined,
+        info: m.info,
+        message: m.message,
+        dispatchReason: m.dispatchReason,
+        order: m.order,
+      })) as MissionInfo[],
+    [carry],
+  );
+  const activeIds = useMemo(() => {
+    const out = new Set<string>();
+    if (!carry || !replay) return out;
+    const at = replay.from + time;
+    for (const m of carry.missions) if (m.startedAt !== null && m.from <= at && (m.to === null || m.to >= at)) out.add(m.id);
+    return out;
+  }, [carry, replay, time]);
+  const tableReplay = useMemo<MissionTableReplay>(
+    () => ({
+      missions: panelMissions,
+      activeIds,
+      onDetail: setMissionId,
+      onRowClick: (m) => {
+        const span = carry?.missions.find((x) => x.id === m.missionId);
+        if (!span || !replay) return;
+        seek(Math.max(0, Math.min(duration, span.from - replay.from - EVENT_LEAD_MS)));
+        const pose = m.amrId && vehicles.get(m.amrId) ? incidentPoseAt(vehicles.get(m.amrId)!, span.from - replay.from, GONE_MS) : null;
+        if (pose) cameraRef.current?.flyTo(pose.x, pose.y, 12);
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [panelMissions, activeIds, carry, replay, vehicles, duration],
+  );
+
   /** 點車: 開那一刻這台車在跑的任務詳情 */
   const openMissionOf = (amrId: string) => {
     if (!carry || !replay) return;
     const at = replay.from + timeRef.current;
-    const m = carry.missions.filter((x) => x.amrId === amrId && x.from <= at && (x.to === null || x.to >= at)).pop();
+    const m = carry.missions.filter((x) => x.amrId === amrId && x.startedAt !== null && x.from <= at && (x.to === null || x.to >= at)).pop();
     if (m) setMissionId(m.id);
     else void message.info(t("fleet_replay.no_mission_now", { id: amrId }));
   };
@@ -420,6 +485,7 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
   const clock = replay ? dayjs(replay.from + time).format("MM/DD HH:mm:ss") : "";
   return (
     <Root data-testid="track-replay">
+      <div className="top">
       <div className="scene" ref={sceneRef}>
         <Scene3D
           bounds={bounds}
@@ -461,6 +527,12 @@ const TrackReplay3D: FC<Props> = ({ mode, replay, heat, metric, events = [], eve
               );
             })}
         </Scene3D>
+      </div>
+      {mode === "replay" && carry && (
+        <aside className="missions" data-testid="replay-missions">
+          <MissionTable replay={tableReplay} />
+        </aside>
+      )}
       </div>
       {mode === "replay" && (
         <div className="bar">
