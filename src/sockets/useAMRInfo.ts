@@ -1,4 +1,4 @@
-import { hsl } from "color-convert";
+import convert from "color-convert";
 import { md5 } from "@/utils/md5";
 import { useState, useEffect } from "react";
 import {
@@ -356,7 +356,7 @@ const amrId2Color = (amrId: string) => {
   const h = seed % 360;
   const s = (seed % 70) + 80;
   const l = (seed % 60) + 10;
-  const color = `#${hsl.hex([h, s, l])}`;
+  const color = `#${convert.hsl.hex([h, s, l])}`;
   return color;
 };
 

@@ -1,5 +1,5 @@
 import { LocationType } from "@/types/map/locationTypes";
-import { hsl } from "color-convert";
+import convert from "color-convert";
 import { md5 } from "@/utils/md5";
 
 export const getLocationInfoById = (
@@ -40,7 +40,7 @@ export const borderColor = (id: string) => {
   const h = seed % 360;
   const s = (seed % 70) + 40;
   const l = (seed % 60) + 20;
-  const color = `#${hsl.hex([h, s, l])}`;
+  const color = `#${convert.hsl.hex([h, s, l])}`;
   return color;
 };
 
@@ -49,6 +49,6 @@ export const tagColor = (id: string) => {
   const h = seed % 380;
   const s = (seed % 60) + 70;
   const l = (seed % 60) + 30;
-  const color = `#${hsl.hex([h, s, l])}`;
+  const color = `#${convert.hsl.hex([h, s, l])}`;
   return color;
 };
