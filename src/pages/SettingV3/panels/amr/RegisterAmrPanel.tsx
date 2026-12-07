@@ -87,7 +87,7 @@ const RegisterAmrPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useRegisterAmr();
+  const { data, isPending: isLoading, isFetching, refetch } = useRegisterAmr();
   const { data: robotTypes } = useAMRsample();
   // 車隊名單 (all-amr-name) 載入後才有「自動分配」的顏色, 這裡先載入讓顏色跟首頁一致
   const { data: fleetNames } = useName();
@@ -157,7 +157,7 @@ const RegisterAmrPanel: FC = () => {
       effective={row.display_color ?? amrId2ColorRainbow(row.full_name)}
       usedBy={(c) => (colorUsers.get(c.toLowerCase()) ?? []).filter((n) => n !== row.full_name)}
       onPick={(color) => colorMutation.mutate({ id: row.id, color })}
-      disabled={colorMutation.isLoading}
+      disabled={colorMutation.isPending}
     />
   );
 
@@ -443,7 +443,7 @@ const RegisterAmrPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={submit}
-            disabled={createMutation.isLoading || editMutation.isLoading}
+            disabled={createMutation.isPending || editMutation.isPending}
           >
             {editingId ? <SaveOutlined /> : <PlusOutlined />}
             {editingId ? t("utils.save") : t("utils.add")}

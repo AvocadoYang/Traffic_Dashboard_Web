@@ -351,53 +351,47 @@ const FolderEditor: FC<{
 
   const isEditing = (record: DataType) => record.id === editingKey;
 
-  const deleteFolderMutation = useMutation(
-    (folderId: string) =>
+  const deleteFolderMutation = useMutation({
+    mutationFn: (folderId: string) =>
       client.post("api/setting/delete-mission-folder", { id: folderId }),
-    {
-      onSuccess: async () => {
-        await refetchFolders();
-        await queryClient.refetchQueries({
-          queryKey: ["all-mission-title-detail"],
-        });
-        await queryClient.refetchQueries({ queryKey: ["all-mission-title"] });
-        messageApi.success(t("folder_editor.delete_success"));
-      },
-      onError: (error: any) => {
-        messageApi.error(error?.response?.data?.message || t("utils.error"));
-      },
-    }
-  );
+    onSuccess: async () => {
+      await refetchFolders();
+      await queryClient.refetchQueries({
+        queryKey: ["all-mission-title-detail"],
+      });
+      await queryClient.refetchQueries({ queryKey: ["all-mission-title"] });
+      messageApi.success(t("folder_editor.delete_success"));
+    },
+    onError: (error: any) => {
+      messageApi.error(error?.response?.data?.message || t("utils.error"));
+    },
+  });
 
-  const addFolderMutation = useMutation(
-    (folderData: { name: string }) =>
+  const addFolderMutation = useMutation({
+    mutationFn: (folderData: { name: string }) =>
       client.post("api/setting/add-mission-folder", folderData),
-    {
-      onSuccess: async () => {
-        await refetchFolders();
-        messageApi.success(t("folder_editor.add_success"));
-        folderForm.resetFields();
-      },
-      onError: (error: any) => {
-        messageApi.error(error?.response?.data?.message || t("utils.error"));
-      },
-    }
-  );
+    onSuccess: async () => {
+      await refetchFolders();
+      messageApi.success(t("folder_editor.add_success"));
+      folderForm.resetFields();
+    },
+    onError: (error: any) => {
+      messageApi.error(error?.response?.data?.message || t("utils.error"));
+    },
+  });
 
-  const editFolderMutation = useMutation(
-    (folderData: { id: string; name: string }) =>
+  const editFolderMutation = useMutation({
+    mutationFn: (folderData: { id: string; name: string }) =>
       client.post("api/setting/edit-mission-folder", folderData),
-    {
-      onSuccess: async () => {
-        await refetchFolders();
-        messageApi.success(t("folder_editor.edit_success"));
-        setEditingKey("");
-      },
-      onError: (error: any) => {
-        messageApi.error(error?.response?.data?.message || t("utils.error"));
-      },
-    }
-  );
+    onSuccess: async () => {
+      await refetchFolders();
+      messageApi.success(t("folder_editor.edit_success"));
+      setEditingKey("");
+    },
+    onError: (error: any) => {
+      messageApi.error(error?.response?.data?.message || t("utils.error"));
+    },
+  });
 
   const handleDeleteFolder = (folderId: string) => {
     deleteFolderMutation.mutate(folderId);
@@ -467,7 +461,7 @@ const FolderEditor: FC<{
               type="primary"
               size="small"
               onClick={() => save(record.id)}
-              loading={editFolderMutation.isLoading}
+              loading={editFolderMutation.isPending}
             >
               {t("folder_editor.save")}
             </IndustrialButton>
@@ -504,7 +498,7 @@ const FolderEditor: FC<{
                 icon={<DeleteOutlined />}
                 size="small"
                 disabled={editingKey !== ""}
-                loading={deleteFolderMutation.isLoading}
+                loading={deleteFolderMutation.isPending}
               >
                 {t("folder_editor.delete")}
               </IndustrialButton>
@@ -570,7 +564,7 @@ const FolderEditor: FC<{
               type="primary"
               icon={<PlusOutlined />}
               onClick={handleFolderSubmit}
-              loading={addFolderMutation.isLoading}
+              loading={addFolderMutation.isPending}
             >
               {t("folder_editor.create_folder_btn")}
             </IndustrialButton>
@@ -606,7 +600,7 @@ const FolderEditor: FC<{
             }}
             rowKey="id"
             loading={
-              deleteFolderMutation.isLoading || editFolderMutation.isLoading
+              deleteFolderMutation.isPending || editFolderMutation.isPending
             }
           />
         </Form>

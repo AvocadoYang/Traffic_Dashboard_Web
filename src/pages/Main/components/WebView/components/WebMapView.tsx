@@ -41,8 +41,8 @@ import useDragPan from "@/pages/Main/components/WebView/hooks/useDragPan";
 import useCenterMap from "@/hooks/useCenterMap";
 
 const WebMapView: React.FC<{
-  mapRef: RefObject<HTMLDivElement>;
-  mapWrapRef: RefObject<HTMLDivElement>;
+  mapRef: RefObject<HTMLDivElement | null>;
+  mapWrapRef: RefObject<HTMLDivElement | null>;
 }> = ({ mapRef, mapWrapRef }) => {
   const scale = useAtomValue(Scale);
   const mapImageRef = useRef<HTMLImageElement>(null);

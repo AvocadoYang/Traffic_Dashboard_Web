@@ -49,7 +49,7 @@ const YawPanel: FC = () => {
   const [addForm] = Form.useForm();
   const [editForm] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useYaw();
+  const { data, isPending: isLoading, isFetching, refetch } = useYaw();
 
   const [openAdd, setOpenAdd] = useState(false);
   const [editing, setEditing] = useState<YawTypeWithoutList | null>(null);
@@ -236,7 +236,7 @@ const YawPanel: FC = () => {
           addForm.resetFields();
         }}
         onOk={submitAdd}
-        confirmLoading={addMutation.isLoading}
+        confirmLoading={addMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden
@@ -261,7 +261,7 @@ const YawPanel: FC = () => {
         title={t("edit_yaw.edit_yaw")}
         onCancel={() => setEditing(null)}
         onOk={submitEdit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

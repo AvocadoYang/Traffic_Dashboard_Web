@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { object, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 const getData = async () => {

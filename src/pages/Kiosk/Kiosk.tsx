@@ -12,7 +12,7 @@ import {
   CaretRightOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import dayjs from "dayjs";
 import styled, { keyframes } from "styled-components";
 import BrandLogo from "@/components/BrandLogo";
@@ -353,7 +353,7 @@ const MapSlide: FC = () => {
 
 const ReportSlide: FC = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useDailyReport();
+  const { data, isPending: isLoading, isError } = useDailyReport();
   if (isLoading) return <Center><Spin size="large" /></Center>;
   if (isError || !data) return <Center><Empty description={t("kiosk.no_data")} /></Center>;
   const { today, yesterday } = data;
@@ -485,7 +485,7 @@ const Kiosk: FC = () => {
   const [now, setNow] = useState(() => dayjs());
   // 換頁時 +1: 讓進度條的動畫從頭跑
   const [tick, setTick] = useState(0);
-  const idleTimer = useRef<number>();
+  const idleTimer = useRef<number | undefined>(undefined);
 
   const go = useCallback(
     (delta: 1 | -1) => {

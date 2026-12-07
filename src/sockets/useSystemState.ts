@@ -1,13 +1,13 @@
 import { filter, from, fromEventPattern, share, switchMap, tap } from "rxjs";
 import { io } from "./socketConnect";
 import { isDefined } from "ts-extras";
-import { array, object, string, ValidationError } from "yup";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 
 const schema = () =>
-  object({
-    amrId: string().required(),
-    state: string().required(),
+  z.object({
+    amrId: z.string(),
+    state: z.string(),
   });
 
 const state$ = fromEventPattern(
@@ -22,12 +22,12 @@ const state$ = fromEventPattern(
   switchMap((msg) =>
     from(
       schema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
           console.error(
             "claimed-resources socket schema mismatch: ",
-            err.value,
+            err.issues,
           );
           return undefined;
         }),

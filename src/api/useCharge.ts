@@ -1,38 +1,40 @@
 import { useQuery } from "@tanstack/react-query";
-import { InferType, array, object, string, number, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    active: boolean().optional().nullable(),
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    active: z.boolean().nullish(),
 
-    aggressiveThreshold: number().optional().nullable(),
-    fullThreshold: number().optional().nullable(),
-    availableGetTaskThreshold: number().optional().nullable(),
-    passiveThreshold: number().optional().nullable(),
+    aggressiveThreshold: z.number().nullish(),
+    fullThreshold: z.number().nullish(),
+    availableGetTaskThreshold: z.number().nullish(),
+    passiveThreshold: z.number().nullish(),
 
-    aggressiveTriggerDelayMin: number().optional().nullable(),
-    availableGetTaskTriggerDelayMin: number().optional().nullable(),
-    passiveTriggerDelayMin: number().optional().nullable(),
-    amr: array(
-      object({
-        fullName: string().optional(),
-        id: string().optional(),
-        isReal: boolean().optional(),
-      }),
-    )
-      .optional()
-      .nullable(),
+    aggressiveTriggerDelayMin: z.number().nullish(),
+    availableGetTaskTriggerDelayMin: z.number().nullish(),
+    passiveTriggerDelayMin: z.number().nullish(),
+    amr: z
+      .array(
+        z
+          .object({
+            fullName: z.string().optional(),
+            id: z.string().optional(),
+            isReal: z.boolean().optional(),
+          })
+          .prefault({}),
+      )
+      .nullish(),
 
-    titleId: string().optional().nullable(),
-    title: string().optional().nullable(),
-  }).optional(),
-).required();
+    titleId: z.string().nullish(),
+    title: z.string().nullish(),
+  }),
+);
 
 const getData = async () => {
   const { data } = await client.get<unknown>("api/setting/all-charge-mission");
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result;
 };
 
@@ -42,6 +44,6 @@ const useCharge = () => {
     queryFn: () => getData(),
   });
 };
-export type ChargeMissionType = InferType<typeof schema>;
+export type ChargeMissionType = z.infer<typeof schema>;
 
 export default useCharge;

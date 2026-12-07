@@ -422,7 +422,7 @@ const RecordPanel = <T extends { id: string }>({
             <Button
               icon={<DownloadOutlined />}
               disabled={!hasRange}
-              loading={exportMutation.isLoading}
+              loading={exportMutation.isPending}
               onClick={() => exportMutation.mutate()}
               title={
                 hasRange
@@ -441,7 +441,7 @@ const RecordPanel = <T extends { id: string }>({
                 <Button
                   danger
                   icon={<DeleteOutlined />}
-                  loading={deleteMutation.isLoading}
+                  loading={deleteMutation.isPending}
                 >
                   {t("records.delete_all")}
                 </Button>

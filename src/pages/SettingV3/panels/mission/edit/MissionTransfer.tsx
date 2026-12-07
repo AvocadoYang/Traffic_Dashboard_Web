@@ -314,7 +314,7 @@ const MissionTransfer: FC<{ missions: MTType }> = ({ missions }) => {
         onOk={() => exportMutation.mutate()}
         okText={t("mission_transfer.download", { count: exportIds.length })}
         okButtonProps={{ disabled: exportIds.length === 0 }}
-        confirmLoading={exportMutation.isLoading}
+        confirmLoading={exportMutation.isPending}
       >
         <Flex vertical gap={12}>
           <Radio.Group
@@ -363,7 +363,7 @@ const MissionTransfer: FC<{ missions: MTType }> = ({ missions }) => {
         okButtonProps={{
           disabled: !check || importCount === 0 || needRobotType,
         }}
-        confirmLoading={importMutation.isLoading}
+        confirmLoading={importMutation.isPending}
       >
         <Flex vertical gap={12}>
           <Flex gap={12} align="center">
@@ -377,7 +377,7 @@ const MissionTransfer: FC<{ missions: MTType }> = ({ missions }) => {
                 return false;
               }}
             >
-              <Button icon={<UploadOutlined />} loading={previewMutation.isLoading}>
+              <Button icon={<UploadOutlined />} loading={previewMutation.isPending}>
                 {t("mission_transfer.pick_file")}
               </Button>
             </Upload>

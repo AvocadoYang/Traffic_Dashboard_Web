@@ -1,30 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 // cd 分支的交管 /warning_list 回傳的是 warn.json 的欄位名稱
 // (info / debug / Alarm_music …),新增 / 編輯的 API 則還是收
 // is_open_buzzer / info_ch / solution_ch。這裡統一轉成後者,
 // 用到這張表的畫面就不用各自處理兩套名稱。
-const versionSchema = array(
-  object({
-    id: number().required(),
-    Alarm_music: boolean().default(false),
-    info: string().default(""),
-    info_en: string().default(""),
-    debug: string().default(""),
-    debug_en: string().default(""),
-    pack: string().default(""),
-    safety_event: string().default(""),
-  }).required(),
-).required();
+const versionSchema = z.array(
+  z.object({
+    id: z.number(),
+    Alarm_music: z.boolean().default(false),
+    info: z.string().default(""),
+    info_en: z.string().default(""),
+    debug: z.string().default(""),
+    debug_en: z.string().default(""),
+    pack: z.string().default(""),
+    safety_event: z.string().default(""),
+  }),
+);
 
 const getTable = async () => {
   const { data } = await client.get<unknown>("api/setting/warning_list");
 
-  const validatedData = await versionSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await versionSchema.parseAsync(data);
   return validatedData.map((w) => ({
     id: w.id,
     is_open_buzzer: w.Alarm_music,
@@ -38,7 +36,7 @@ const getTable = async () => {
 };
 
 const useWarningTable = () => {
-  return useQuery(["warning-table"], getTable);
+  return useQuery({ queryKey: ["warning-table"], queryFn: getTable });
 };
 
 export default useWarningTable;

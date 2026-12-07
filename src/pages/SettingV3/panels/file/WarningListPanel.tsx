@@ -64,7 +64,7 @@ const WarningListPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useWarningTable();
+  const { data, isPending: isLoading, isFetching, refetch } = useWarningTable();
 
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -355,7 +355,7 @@ const WarningListPanel: FC = () => {
         }
         onCancel={close}
         onOk={submit}
-        confirmLoading={addMutation.isLoading || editMutation.isLoading}
+        confirmLoading={addMutation.isPending || editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={600}

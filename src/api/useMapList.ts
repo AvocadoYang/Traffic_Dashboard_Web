@@ -1,27 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    fileName: string().required(),
-    mapOriginX: number().required(),
-    mapOriginY: number().required(),
-    mapWidth: number().required(),
-    mapHeight: number().required(),
-    scale: number().required(),
-    scrollX: number().required(),
-    scrollY: number().required(),
-    map_group_id: string().optional().nullable(),
-    map_group_name: string().optional().nullable(),
-    floor: number().required(),
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    fileName: z.string(),
+    mapOriginX: z.number(),
+    mapOriginY: z.number(),
+    mapWidth: z.number(),
+    mapHeight: z.number(),
+    scale: z.number(),
+    scrollX: z.number(),
+    scrollY: z.number(),
+    map_group_id: z.string().nullish(),
+    map_group_name: z.string().nullish(),
+    floor: z.number(),
   }),
-).required();
+);
 
 const getMapList = async () => {
   const { data } = await client.get<unknown>("api/map/list");
-  return schema.validate(data, { stripUnknown: true });
+  return schema.parseAsync(data);
 };
 
 export type MapListItem = {

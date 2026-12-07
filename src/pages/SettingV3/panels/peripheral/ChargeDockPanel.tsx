@@ -105,7 +105,7 @@ const ChargeDockPanel: FC = () => {
 
   const {
     data: stations = [],
-    isLoading,
+    isPending: isLoading,
     isFetching,
     refetch,
   } = useQuery<DockConfig[]>({
@@ -451,7 +451,7 @@ const ChargeDockPanel: FC = () => {
         onCancel={close}
         onOk={submit}
         confirmLoading={
-          saveMutation.isLoading || saveBindingMutation.isLoading
+          saveMutation.isPending || saveBindingMutation.isPending
         }
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}

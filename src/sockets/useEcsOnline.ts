@@ -1,4 +1,4 @@
-import { array, string, object, ValidationError, number, boolean } from "yup";
+import { z } from "zod";
 import {
   from,
   fromEventPattern,
@@ -11,9 +11,9 @@ import { io } from "./socketConnect";
 import { Elevator_Info } from "@/types/peripheral";
 import { deepEqual } from "@/utils/deepEqual";
 
-const schema = object({
-  isAlive: boolean().required(),
-}).optional();
+const schema = z.object({
+  isAlive: z.boolean(),
+});
 
 const profiles$ = fromEventPattern(
   (next) => {
@@ -22,34 +22,26 @@ const profiles$ = fromEventPattern(
   },
   (next) => {
     io.off("ecs-alive", next);
-  }
+  },
 ).pipe(
   switchMap((msg) =>
     from(
-      schema
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
-          console.error(err.message);
-          console.error("script mismatch: ", err.value);
-          return undefined;
-        })
-    )
+      schema.parseAsync(msg).catch((err: z.ZodError) => {
+        console.error(err.message);
+        console.error("script mismatch: ", err.issues);
+        return undefined;
+      }),
+    ),
   ),
-  distinctUntilChanged(
-    (prev, curr) => deepEqual(prev, curr)
-  ),
-  share()
+  distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
+  share(),
 );
 const useEcsAlive = () => {
   const [ecsAlive, setEcsAlive] = useState<boolean>();
 
   useEffect(() => {
     const subscription = profiles$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr)
-        )
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((filteredData) => {
         setEcsAlive(filteredData?.isAlive);
       });

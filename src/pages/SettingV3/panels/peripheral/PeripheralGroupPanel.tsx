@@ -55,7 +55,7 @@ const PeripheralGroupPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data: groups, isLoading, isFetching, refetch } = usePeripheralGroup();
+  const { data: groups, isPending: isLoading, isFetching, refetch } = usePeripheralGroup();
   const { data: peripherals } = usePeripheralName();
 
   const [open, setOpen] = useState(false);
@@ -335,7 +335,7 @@ const PeripheralGroupPanel: FC = () => {
         }
         onCancel={close}
         onOk={submit}
-        confirmLoading={addMutation.isLoading || editMutation.isLoading}
+        confirmLoading={addMutation.isPending || editMutation.isPending}
         okText={t("peripheral_group_table.save")}
         cancelText={t("peripheral_group_table.cancel")}
         width={900}

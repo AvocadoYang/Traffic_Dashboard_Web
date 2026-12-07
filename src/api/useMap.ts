@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { array, InferType, number, object, string } from "yup";
+import { z } from "zod";
 import { currentMapIdAtom } from "@/atoms/map/mapSelectionAtoms";
 import {
   annotationSchema,
@@ -10,29 +10,29 @@ import {
 } from "./schemas/mapEntities";
 import api from "./axiosClient";
 
-const schema = object({
-  locations: array(locationSchema).required(),
-  roads: array(roadSchema).required(),
-  zones: array(zoneSchema).required(),
+const schema = z.object({
+  locations: z.array(locationSchema),
+  roads: z.array(roadSchema),
+  zones: z.array(zoneSchema),
   // 舊版後端沒有這兩個欄位
-  mapId: string().nullable().default(null),
-  annotations: array(annotationSchema).default([]),
-  mapWidth: number().required(),
-  mapHeight: number().required(),
-  mapOriginX: number().required(),
-  mapOriginY: number().required(),
-  mapResolution: number().positive().required(),
-  imageUrl: string().optional(),
-  scale: number().required(),
-  scrollX: number().required(),
-  scrollY: number().required(),
-}).required();
+  mapId: z.string().nullish().default(null),
+  annotations: z.array(annotationSchema).optional().default([]),
+  mapWidth: z.number(),
+  mapHeight: z.number(),
+  mapOriginX: z.number(),
+  mapOriginY: z.number(),
+  mapResolution: z.number().positive(),
+  imageUrl: z.string().optional(),
+  scale: z.number(),
+  scrollX: z.number(),
+  scrollY: z.number(),
+});
 
 const getMap = async (mapId: string | null) => {
   const { data } = await api.get<unknown>("/api/map", {
     params: mapId ? { mapId } : undefined,
   });
-  const parsed = await schema.validate(data, { stripUnknown: true });
+  const parsed = await schema.parseAsync(data);
   if (parsed.imageUrl) {
     const baseUrl = `${window.location.origin}`
       .replace("localhost", location.hostname)
@@ -59,6 +59,6 @@ const useMap = () => {
   });
 };
 
-export type MapType = InferType<typeof schema>;
+export type MapType = z.infer<typeof schema>;
 
 export default useMap;

@@ -68,7 +68,7 @@ const AndyConfigModel: FC<AndyConfigModelProps> = ({
   const [messageApi, contextHolder] = message.useMessage();
 
   // 1. 透過 React Query 取得後端現有設定   
-  const { data: configData, isLoading, refetch } = useQuery({
+  const { data: configData, isPending: isLoading, refetch } = useQuery({
     queryKey: ["crdAmrConfig", editAndyConfigAmrId],
     queryFn: async () => {
       const response = await client.get<ConfigPayload>(

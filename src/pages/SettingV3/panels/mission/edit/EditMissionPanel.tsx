@@ -61,7 +61,7 @@ const EditMissionPanel: FC = () => {
 
   const {
     data: missions,
-    isLoading,
+    isPending: isLoading,
     isFetching,
     refetch,
   } = useAllMissionTitlesDetail();
