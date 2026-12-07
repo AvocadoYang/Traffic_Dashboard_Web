@@ -1562,7 +1562,9 @@
       "serial_number": " MAC address",
       "invalid_serial_number": "invalid serial number",
       "executing": "using",
-      "stale": "not in use"
+      "stale": "not in use",
+      "disable_confirm_title": "Disable this vehicle?",
+      "disable_confirm": "Once disabled, the vehicle is removed from traffic control and no longer holds the point it is on; other vehicles may drive through it, and no missions are dispatched to it. Move it off the route or power it off first. A vehicle that is running a mission cannot be disabled. When re-enabled while connected, it claims the point at its current position again."
     },
     "select_robot_type_required": "PLEASE SELECT ROBOT TYPE",
     "replace_required": "REPLACE ROBOT TYPE REQUIRED",

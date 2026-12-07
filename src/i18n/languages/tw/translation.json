@@ -1562,7 +1562,9 @@
       "serial_number": "連線 MAC address",
       "invalid_serial_number": " serial number 格式不正確",
       "executing": "啟用中",
-      "stale": "已停用"
+      "stale": "已停用",
+      "disable_confirm_title": "停用這台車？",
+      "disable_confirm": "停用後這台車會移出交管、不再佔住它所在的點位，其他車可以直接開過去，也不會再派任務給它。請先把車移開路線或關機。還在做任務的車不能停用。重新啟用時，車若連著線會在它當下的位置重新佔點。"
     },
     "select_robot_type_required": "請選擇車種",
     "replace_required": "需要指定替代車種",
