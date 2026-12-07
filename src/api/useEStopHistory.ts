@@ -69,7 +69,10 @@ export const useIncidentReplay = (id: string | null) =>
       const res = await client.get<IncidentReplay | { pendingMs: number }>("api/amr/emergency-stop-replay", { params: { id } });
       return res.status === 202 ? { pending: (res.data as { pendingMs: number }).pendingMs } : { replay: res.data as IncidentReplay };
     },
-    refetchInterval: (data) => (data && "pending" in data ? Math.max(1000, data.pending + 500) : false),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data && "pending" in data ? Math.max(1000, data.pending + 500) : false;
+    },
   });
 
 /**

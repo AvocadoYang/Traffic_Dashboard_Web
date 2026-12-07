@@ -153,7 +153,7 @@ const ForkTaskForm: FC<Props> = ({
   const queryClient = useQueryClient();
   const {
     data: origin,
-    isLoading,
+    isPending: isLoading,
     isFetching,
   } = useOneTaskDetailFork(editTaskKey);
 
@@ -741,9 +741,9 @@ const ForkTaskForm: FC<Props> = ({
               所以存檔中完全沒有提示也擋不住重複按。 */}
           <SolidButton
             type="submit"
-            disabled={saveMutation.isLoading || isFetching}
+            disabled={saveMutation.isPending || isFetching}
           >
-            {saveMutation.isLoading
+            {saveMutation.isPending
               ? t("mission.task_form_fork.saving")
               : t("mission.task_form_fork.deploy")}
           </SolidButton>

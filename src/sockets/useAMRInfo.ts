@@ -1,4 +1,4 @@
-import { hsl } from "color-convert";
+import convert from "color-convert";
 import { md5 } from "@/utils/md5";
 import { useState, useEffect } from "react";
 import {
@@ -20,15 +20,7 @@ import {
 } from "rxjs";
 import { io } from "./socketConnect";
 import { isDefined } from "ts-extras";
-import {
-  array,
-  boolean,
-  mixed,
-  number,
-  object,
-  string,
-  ValidationError,
-} from "yup";
+import { z } from "zod";
 import { translate } from "@/i18n";
 import { useTranslation } from "react-i18next";
 import { Cargo } from "@/types/peripheral";
@@ -151,148 +143,160 @@ export type FleetInfo = {
 };
 
 const schema = () =>
-  array(
-    object({
-      amrId: string().required(),
-      pose: object({
-        x: number().optional(),
-        y: number().optional(),
-        yaw: number().optional(),
-        closeLoc: string(),
-      }).optional(),
-      IO: object({
-        connect_status: boolean().optional(),
-        Query: string().optional(),
-        Set: string().optional(),
-        MultiSet: string().optional(),
-        error_code: string().optional(),
-        error_info: string().optional(),
-        enable_ultrasoumd: boolean().optional(),
-        ultrasound: string().optional(),
-        enable_baffle: boolean().optional(),
+  z.array(
+    z.object({
+      amrId: z.string(),
+      pose: z
+        .object({
+          x: z.number().optional(),
+          y: z.number().optional(),
+          yaw: z.number().optional(),
+          closeLoc: z.string().optional(),
+        })
+        .prefault({}),
+      IO: z
+        .object({
+          connect_status: z.boolean().optional(),
+          Query: z.string().optional(),
+          Set: z.string().optional(),
+          MultiSet: z.string().optional(),
+          error_code: z.string().optional(),
+          error_info: z.string().optional(),
+          enable_ultrasoumd: z.boolean().optional(),
+          ultrasound: z.string().optional(),
+          enable_baffle: z.boolean().optional(),
 
-        baffle_left: mixed().optional(),
-        baffle_right: mixed().optional(),
-        manual_mode: boolean().optional(),
-        enforce_charge: boolean().optional(),
-        set_charge: boolean().optional(),
-        battery_info: object({
-          low_battery: boolean().optional(),
-          set_charge: number().optional(),
-          battery: number().optional(),
-          voltage: number().optional(),
-          current: number().optional(),
-          charging: boolean().optional(),
-          battery_Temp: number().optional(),
-          battery_flag0: string().optional(),
-          battery_flag1: string().optional(),
-          battery_flag2: string().optional(),
-          write_battery_info_time: number().optional(),
-          battery_info_error: array().optional(),
-        }).required(),
+          baffle_left: z.unknown().nullish(),
+          baffle_right: z.unknown().nullish(),
+          manual_mode: z.boolean().optional(),
+          enforce_charge: z.boolean().optional(),
+          set_charge: z.boolean().optional(),
+          battery_info: z
+            .object({
+              low_battery: z.boolean().optional(),
+              set_charge: z.number().optional(),
+              battery: z.number().optional(),
+              voltage: z.number().optional(),
+              current: z.number().optional(),
+              charging: z.boolean().optional(),
+              battery_Temp: z.number().optional(),
+              battery_flag0: z.string().optional(),
+              battery_flag1: z.string().optional(),
+              battery_flag2: z.string().optional(),
+              write_battery_info_time: z.number().optional(),
+              battery_info_error: z.array(z.unknown()).optional(),
+            })
+            .prefault({}),
 
-        fork: object({
-          set_clamp: number().optional(),
-          current_clamp: number().optional(),
-          set_height: number().optional(),
-          current_height: number().optional(),
-          set_move: number().optional(),
-          current_move: number().optional(),
-          set_tilt: number().optional(),
-          current_tilt: number().optional(),
-          set_shift: number().optional(),
-          current_shift: number().optional(),
-        }).optional(),
+          fork: z
+            .object({
+              set_clamp: z.number().optional(),
+              current_clamp: z.number().optional(),
+              set_height: z.number().optional(),
+              current_height: z.number().optional(),
+              set_move: z.number().optional(),
+              current_move: z.number().optional(),
+              set_tilt: z.number().optional(),
+              current_tilt: z.number().optional(),
+              set_shift: z.number().optional(),
+              current_shift: z.number().optional(),
+            })
+            .prefault({}),
 
-        charge_relay_status: boolean().optional(),
+          charge_relay_status: z.boolean().optional(),
 
-        voltage: number().optional(),
-        current: number().optional(),
+          voltage: z.number().optional(),
+          current: z.number().optional(),
 
-        front_2d_layer: number().optional(),
-        enable_2d_lidar: boolean().optional(),
-        obstacle_2d_signal: boolean().optional(),
-        obstacle_rear_2d_signal: boolean().optional(),
-        obstacle_3d_signal: boolean().optional(),
-        enable_recovery: boolean().optional(),
-        enable_reboot: boolean().optional(),
-        enable_tip: boolean().optional(),
-        set_tip: number().optional(),
-        tip_left: boolean().optional(),
-        tip_right: boolean().optional(),
-        set_height: number().optional(),
-        current_height: number().optional(),
-        set_linear_x: number().optional(),
-        linear_x: number().optional(),
-        angular_z: number().optional(),
-        odom_x: number().optional(),
-        odom_y: number().optional(),
-        odom_w: number().optional(),
-        emergency_signal: string().optional(),
-        emergency_stop: boolean().optional(),
-        bumper: boolean().optional(),
-        recovery: boolean().optional(),
-      })
-        .optional()
-        .nullable(),
-
-      rosError: string().optional(),
-      doingTask: boolean().optional(),
-      stepWaitMs: number().nullable().optional(),
-      // 預設 null: 不然 yup 會把缺的 object 補成 {} 而被當成「要確認」
-      offline: object({
-        code: string().required(),
-        level: string().oneOf(["error", "warn"]).required(),
-        title: string().required(),
-        hint: string().required(),
-        details: array(string().required()).required(),
-        lastSeenAt: number().nullable().defined(),
-        since: number().required(),
-        carUrl: string().nullable().defined(),
-      })
+          front_2d_layer: z.number().optional(),
+          enable_2d_lidar: z.boolean().optional(),
+          obstacle_2d_signal: z.boolean().optional(),
+          obstacle_rear_2d_signal: z.boolean().optional(),
+          obstacle_3d_signal: z.boolean().optional(),
+          enable_recovery: z.boolean().optional(),
+          enable_reboot: z.boolean().optional(),
+          enable_tip: z.boolean().optional(),
+          set_tip: z.number().optional(),
+          tip_left: z.boolean().optional(),
+          tip_right: z.boolean().optional(),
+          set_height: z.number().optional(),
+          current_height: z.number().optional(),
+          set_linear_x: z.number().optional(),
+          linear_x: z.number().optional(),
+          angular_z: z.number().optional(),
+          odom_x: z.number().optional(),
+          odom_y: z.number().optional(),
+          odom_w: z.number().optional(),
+          emergency_signal: z.string().optional(),
+          emergency_stop: z.boolean().optional(),
+          bumper: z.boolean().optional(),
+          recovery: z.boolean().optional(),
+        })
         .nullable()
-        .optional()
-        .default(null),
-      stepCheck: object({
-        reason: string().required(),
-        since: number().required(),
-        askDone: boolean().optional(),
-      })
+        .prefault({}),
+
+      rosError: z.string().optional(),
+      doingTask: z.boolean().optional(),
+      stepWaitMs: z.number().nullish(),
+      // 預設 null: 缺的時候不要補成 {}, 不然會被當成「要確認」
+      offline: z
+        .object({
+          code: z.string(),
+          level: z.enum(["error", "warn"]),
+          title: z.string(),
+          hint: z.string(),
+          details: z.array(z.string()),
+          lastSeenAt: z.number().nullable(),
+          since: z.number(),
+          carUrl: z.string().nullable(),
+        })
         .nullable()
-        .optional()
         .default(null),
-      isPause: boolean().optional(),
-      rosStatus: string().optional(),
-      arriveInit: boolean().optional().default(false),
-      isPosAccurate: boolean().optional(),
-      smStatus: string().optional(),
-      hasCargo: boolean().optional(),
-      cargo: array(
-        object({
-          cargoInfoId: string().nullable(),
-          customCargoMetadataId: string().nullable(),
-          metadata: string().nullable(),
-        }).optional(),
-      ).optional(),
-      networkDelay: number().optional(),
-      isOverdue: boolean().optional(),
-      rosbridgeConnect: boolean().optional(),
-      amrServiceConnect: boolean().optional(),
-      maintenanceLevel: number().optional(),
+      stepCheck: z
+        .object({
+          reason: z.string(),
+          since: z.number(),
+          askDone: z.boolean().optional(),
+        })
+        .nullable()
+        .default(null),
+      isPause: z.boolean().optional(),
+      rosStatus: z.string().optional(),
+      arriveInit: z.boolean().optional().default(false),
+      isPosAccurate: z.boolean().optional(),
+      smStatus: z.string().optional(),
+      hasCargo: z.boolean().optional(),
+      cargo: z
+        .array(
+          z
+            .object({
+              cargoInfoId: z.string().nullish(),
+              customCargoMetadataId: z.string().nullish(),
+              metadata: z.string().nullish(),
+            })
+            .prefault({}),
+        )
+        .optional(),
+      networkDelay: z.number().optional(),
+      isOverdue: z.boolean().optional(),
+      rosbridgeConnect: z.boolean().optional(),
+      amrServiceConnect: z.boolean().optional(),
+      maintenanceLevel: z.number().optional(),
       // 該車當前任務的目的地, 沒任務時為 null
       // 欄位都要 nullable: 後端只填得出部分欄位時會給 null,
       // 少一個 nullable 就會讓整包 amr-profile 驗證失敗被丟掉(連帶所有車的資料)
-      destination: object({
-        locationId: string().optional().nullable(),
-        finalLocationId: string().optional().nullable(),
-        name: string().optional().nullable(),
-        startLocationId: string().optional().nullable(),
-        startName: string().optional().nullable(),
-      })
-        .optional()
-        .nullable(),
-    }).required(),
-  ).required();
+      destination: z
+        .object({
+          locationId: z.string().nullish(),
+          finalLocationId: z.string().nullish(),
+          name: z.string().nullish(),
+          startLocationId: z.string().nullish(),
+          startName: z.string().nullish(),
+        })
+        .nullable()
+        .prefault({}),
+    }),
+  );
 
 export const profiles$ = fromEventPattern(
   (next) => {
@@ -306,14 +310,10 @@ export const profiles$ = fromEventPattern(
   switchMap((msg) =>
     from(
       schema()
-        .validate(
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-          msg as unknown[],
-          { stripUnknown: true },
-        )
-        .catch((err: ValidationError) => {
+        .parseAsync(msg as unknown[])
+        .catch((err: z.ZodError) => {
           console.error(err.message);
-          console.error("amr-profile socket schema mismatch: ", err.value);
+          console.error("amr-profile socket schema mismatch: ", err.issues);
           return undefined;
         }),
     ),
@@ -356,7 +356,7 @@ const amrId2Color = (amrId: string) => {
   const h = seed % 360;
   const s = (seed % 70) + 80;
   const l = (seed % 60) + 10;
-  const color = `#${hsl.hex([h, s, l])}`;
+  const color = `#${convert.hsl.hex([h, s, l])}`;
   return color;
 };
 
@@ -490,9 +490,7 @@ export const useAmrDestination = (amrId: string) => {
     const destination$ = profile$
       .pipe(
         map((info) => info.destination ?? null),
-        distinctUntilChanged(
-          (pre, cur) => deepEqual(pre, cur),
-        ),
+        distinctUntilChanged((pre, cur) => deepEqual(pre, cur)),
       )
       .subscribe((d) => {
         setDestination((d as MissionDestination | null) ?? null);
@@ -537,9 +535,7 @@ export const useAllAmrDestinations = () => {
             return acc;
           }, {}),
         ),
-        distinctUntilChanged(
-          (pre, cur) => deepEqual(pre, cur),
-        ),
+        distinctUntilChanged((pre, cur) => deepEqual(pre, cur)),
       )
       .subscribe(setDestinations);
 
@@ -576,9 +572,7 @@ export const useIsLogIn = (amrId: string) => {
           rosbridgeConnect: info.rosbridgeConnect,
           amrServiceConnect: info.amrServiceConnect,
         })),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe(
         ({
@@ -639,9 +633,7 @@ export const useAllAmrStatus = () => {
               }))
               .sort((a, b) => a.amrId.localeCompare(b.amrId)), // <-- sort by amrId
         ),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe((amrStatusArr) => {
         setData(amrStatusArr);
@@ -836,9 +828,7 @@ export const useAMRAllIO = (amrId: string) => {
     const io$ = profile$
       .pipe(
         map((info) => info.IO),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe((io) => {
         setIO((io as FleetInfo["IO"]) ?? null);
@@ -905,9 +895,7 @@ export const useAmrStatus = (amrId: string) => {
           const tipText = statusText;
           return tipText;
         }),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe((info) => {
         setStatus(info);
@@ -994,9 +982,7 @@ export const useIsWorking = (amrId: string) => {
     const isWorking$ = profile$
       .pipe(
         map((info) => info.doingTask),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe((isWorking) => setIsWorking(isWorking));
 
@@ -1021,7 +1007,9 @@ export const useStepWaitMs = (amrId: string) => {
         distinctUntilChanged(
           (pre, cur) =>
             pre === cur ||
-            (pre !== null && cur !== null && Math.floor(pre / 1000) === Math.floor(cur / 1000)),
+            (pre !== null &&
+              cur !== null &&
+              Math.floor(pre / 1000) === Math.floor(cur / 1000)),
         ),
       )
       .subscribe(setStepWaitMs);
@@ -1121,9 +1109,7 @@ export const useIsManual = (amrId: string) => {
     const manual$ = profile$
       .pipe(
         map((info) => info.IO?.manual_mode),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe((isWorking) => setIsManual(isWorking));
 
@@ -1155,9 +1141,7 @@ export const useIsCarry = (amrId: string) => {
           hasCargo: info.hasCargo || false,
           cargo: info.cargo as Cargo[],
         })),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe(({ hasCargo, cargo }) =>
         setIsCarry({ isCarry: hasCargo, cargo }),
@@ -1182,9 +1166,7 @@ export const useIsCharging = (amrId: string) => {
     const isCarry$ = profile$
       .pipe(
         map((info) => info.IO?.battery_info.charging),
-        distinctUntilChanged(
-          (pre, current) => deepEqual(pre, current),
-        ),
+        distinctUntilChanged((pre, current) => deepEqual(pre, current)),
       )
       .subscribe((isWorking) => setIsCharge(isWorking));
 

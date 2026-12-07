@@ -1,36 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 const getLoc = async () => {
   const { data } = await client.get<unknown>("api/setting/all-loc-only");
 
-
   const schema = () =>
-    array(
-      object({
-        id: string().required(),
-        locationId: string().required(),
-        areaType: string().required(),
-        translateX: number().required(),
-        translateY: number().required(),
-        rotate: number().required(),
-        scale: number().required(),
-        flex_direction: string().required("all loc only req"),
-        prepare_point: object({
-          id: string().required(),
-          locationId: string().required(),
-        })
-          .optional()
+    z.array(
+      z.looseObject({
+        id: z.string(),
+        locationId: z.string(),
+        areaType: z.string(),
+        translateX: z.number(),
+        translateY: z.number(),
+        rotate: z.number(),
+        scale: z.number(),
+        flex_direction: z.string(),
+        prepare_point: z
+          .looseObject({
+            id: z.string(),
+            locationId: z.string(),
+          })
           .nullable(),
-      }).required(),
-    ).required();
+      }),
+    );
 
-  return schema().validate(data);
+  return schema().parseAsync(data);
 };
 
 const useLoc = (locId: string | undefined) => {
-  return useQuery(["loc-only", locId], {
+  return useQuery({
+    queryKey: ["loc-only", locId],
     queryFn: getLoc,
     select: (data) => {
       if (locId) {

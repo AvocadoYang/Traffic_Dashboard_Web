@@ -107,7 +107,7 @@ const toGuidOptions = (items: { guid: string; name: string }[]) => {
 const useFirstAvailableAmrId = () => {
   const { data: amrName } = useAmrName();
   const amrStatus = useAllAmrStatus();
-  const pickedRef = useRef<string>();
+  const pickedRef = useRef<string | undefined>(undefined);
 
   return useMemo(() => {
     const wantReal = !amrName?.isSim;

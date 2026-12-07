@@ -4,7 +4,7 @@ import { RefObject, useEffect } from "react";
 import { debounceTime, fromEvent, map, throttleTime } from "rxjs";
 
 const useMouseClick = (
-    mapWrapRef: RefObject<HTMLDivElement>,
+    mapWrapRef: RefObject<HTMLDivElement | null>,
 ) => {
      const [moveSwitch, setMouseMoveSwitch] = useAtom(mouseMoveSwitch);
        const showLocationToolTip = useAtomValue(isShowLocationTooltip);

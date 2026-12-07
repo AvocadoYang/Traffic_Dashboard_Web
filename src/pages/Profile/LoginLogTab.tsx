@@ -22,7 +22,7 @@ const LoginLogTab: FC = () => {
     () => ({ account, from: range[0].toISOString(), to: range[1].endOf("day").toISOString() }),
     [account, range],
   );
-  const { data, isLoading } = useLoginLog(query);
+  const { data, isPending: isLoading } = useLoginLog(query);
 
   const columns: TableColumnsType<LoginLogRow> = [
     { title: t("profile.logins.time"), dataIndex: "time", width: 170, render: (v: string) => dayjs(v).format("YYYY-MM-DD HH:mm:ss") },

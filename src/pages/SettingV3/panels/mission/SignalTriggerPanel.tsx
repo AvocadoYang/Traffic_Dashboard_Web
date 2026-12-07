@@ -83,7 +83,7 @@ const SignalTriggerPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm<EditValues>();
 
-  const { data, isLoading, isFetching, refetch } = useSignalTriggers();
+  const { data, isPending: isLoading, isFetching, refetch } = useSignalTriggers();
   const { data: sources } = useSignalSources();
   const amrOptions = useAmrOptions();
   const missionOptions = useNormalMissionOptions();
@@ -295,7 +295,7 @@ const SignalTriggerPanel: FC = () => {
         </SectionTitle>
 
         <Toolbar>
-          <SolidButton onClick={() => addMutation.mutate()} disabled={addMutation.isLoading}>
+          <SolidButton onClick={() => addMutation.mutate()} disabled={addMutation.isPending}>
             <PlusOutlined />
             {t("utils.add")}
           </SolidButton>
@@ -370,7 +370,7 @@ const SignalTriggerPanel: FC = () => {
         title={t("toolbar.mission.signal_trigger")}
         onCancel={closeEdit}
         onOk={submitEdit}
-        confirmLoading={updateMutation.isLoading}
+        confirmLoading={updateMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={720}

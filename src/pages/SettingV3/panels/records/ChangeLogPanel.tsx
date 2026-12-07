@@ -2,7 +2,7 @@ import { AccountTag } from "@/components/UserAvatar/UserAvatar";
 import { FC, useState } from "react";
 import { DatePicker, Input, Modal, Pagination, Select, Skeleton, Switch, Table } from "antd";
 import { DiffOutlined, HistoryOutlined, ReloadOutlined } from "@ant-design/icons";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import dayjs, { Dayjs } from "dayjs";
 import { useTranslation } from "react-i18next";
 import client from "@/api/axiosClient";
@@ -116,10 +116,10 @@ const ChangeLogPanel: FC = () => {
     pageSize: PAGE_SIZE,
   };
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isPending: isLoading, isFetching, refetch } = useQuery({
     queryKey: ["setting-change-log", params],
     queryFn: async () => (await client.get<LogList>("api/setting/change-log", { params })).data,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   });
   const { data: options } = useQuery({
     queryKey: ["setting-change-log-options"],

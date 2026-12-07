@@ -205,7 +205,7 @@ const FolderEditorModal: FC<Props> = ({ open, onClose }) => {
       </Form>
 
       <Toolbar style={{ marginBottom: 16 }}>
-        <SolidButton onClick={submitAdd} disabled={addMutation.isLoading}>
+        <SolidButton onClick={submitAdd} disabled={addMutation.isPending}>
           <PlusOutlined />
           {t("folder_editor.create_folder_btn")}
         </SolidButton>

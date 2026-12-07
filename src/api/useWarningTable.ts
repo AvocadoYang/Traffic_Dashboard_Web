@@ -1,29 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const versionSchema = array(
-  object({
-    id: number().required(),
-    is_open_buzzer: boolean().required(),
-    info_ch: string().required(),
-    info_en: string().required(),
-    solution_ch: string(),
-    solution_en: string(),
-  }).optional(),
-).required();
+const versionSchema = z.array(
+  z.object({
+    id: z.number(),
+    is_open_buzzer: z.boolean(),
+    info_ch: z.string(),
+    info_en: z.string(),
+    solution_ch: z.string().optional(),
+    solution_en: z.string().optional(),
+  }),
+);
 
 const getTable = async () => {
   const { data } = await client.get<unknown>("api/setting/warning_list");
 
-  const validatedData = await versionSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await versionSchema.parseAsync(data);
   return validatedData;
 };
 
 const useWarningTable = () => {
-  return useQuery(["warning-table"], getTable);
+  return useQuery({ queryKey: ["warning-table"], queryFn: getTable });
 };
 
 export default useWarningTable;

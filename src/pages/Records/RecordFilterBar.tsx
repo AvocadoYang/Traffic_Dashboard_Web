@@ -86,7 +86,7 @@ const KEYWORD_DELAY_MS = 400;
 const RecordFilterBar: FC = () => {
   const { t } = useTranslation();
   const [filter, setFilter] = useAtom(recordFilterAtom);
-  const { data: amrIds = [], isLoading } = useAmrOptions();
+  const { data: amrIds = [], isPending: isLoading } = useAmrOptions();
   const active = isFilterActive(filter);
 
   // 關鍵字打完停一下才查, 不要每打一個字四張表都重查

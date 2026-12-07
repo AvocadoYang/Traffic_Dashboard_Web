@@ -801,6 +801,7 @@ const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
       )}
       <IndustrialTableContainer $isDark={isDark}>
         <Table
+          rowKey="missionId"
           columns={newColumns}
           style={{ width: "100%" }}
           rowSelection={

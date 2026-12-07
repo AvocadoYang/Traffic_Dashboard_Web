@@ -34,7 +34,7 @@ const DispatchReasonButton: FC<{
 }> = ({ missionId, reason }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { data, isLoading, isError } = useMissionDetail(
+  const { data, isPending: isLoading, isError } = useMissionDetail(
     open ? missionId : null,
   );
 

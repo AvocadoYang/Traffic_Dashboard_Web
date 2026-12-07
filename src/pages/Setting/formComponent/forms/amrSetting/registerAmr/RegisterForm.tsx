@@ -331,7 +331,7 @@ const RegisterForm: FC<{
               type="primary"
               disabled={!submittable}
               htmlType="submit"
-              loading={createMutation.isLoading || editMutation.isLoading}
+              loading={createMutation.isPending || editMutation.isPending}
               icon={isEdit ? <SaveOutlined /> : <PlusOutlined />}
             >
               {isEdit ? t("utils.save") : t("utils.add")}

@@ -92,12 +92,12 @@ const AdvantechPanel: FC = () => {
   const [editing, setEditing] = useState<AdvantechRow | null>(null);
   const [open, setOpen] = useState(false);
 
-  const { data: devices, isLoading, isFetching, refetch } = useAdvantech();
+  const { data: devices, isPending: isLoading, isFetching, refetch } = useAdvantech();
   // IO / 連線狀態的 socket 整個面板聽一次就好, 底下的 IO 圖示和按鈕都讀同一份
   useAdvantechIoSocket();
   const {
     data: groups,
-    isLoading: groupsLoading,
+    isPending: groupsLoading,
     isFetching: groupsFetching,
     refetch: refetchGroups,
   } = useAdvantechGroups();
@@ -242,7 +242,7 @@ const AdvantechPanel: FC = () => {
         title={editing ? t("advantech.edit") : t("advantech.add")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={640}

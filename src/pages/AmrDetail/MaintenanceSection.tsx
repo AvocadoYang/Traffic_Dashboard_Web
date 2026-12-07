@@ -47,7 +47,7 @@ const MaintenanceSection: FC<{ amrId: string }> = ({ amrId }) => {
   const [reason, setReason] = useState("");
 
   const refresh = () => {
-    void queryClient.invalidateQueries(MAINTENANCE_STATUS_KEY);
+    void queryClient.invalidateQueries({ queryKey: MAINTENANCE_STATUS_KEY });
     void refetchRecords();
   };
   const onError = (e: ErrorResponse) => errorHandler(e, messageApi);
@@ -97,7 +97,7 @@ const MaintenanceSection: FC<{ amrId: string }> = ({ amrId }) => {
             checked={!!car?.hold}
             // 功能權限: 沒有「保養」的帳號只能看
             disabled={!canMaintain}
-            loading={holdMutation.isLoading}
+            loading={holdMutation.isPending}
             onChange={(v) => {
               if (v) {
                 setReason("");
@@ -210,7 +210,7 @@ const MaintenanceSection: FC<{ amrId: string }> = ({ amrId }) => {
         title={t("car_maintenance.complete_title", { name: completing?.name ?? "" })}
         onCancel={() => setCompleting(null)}
         onOk={() => completeMutation.mutate()}
-        confirmLoading={completeMutation.isLoading}
+        confirmLoading={completeMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden
@@ -237,7 +237,7 @@ const MaintenanceSection: FC<{ amrId: string }> = ({ amrId }) => {
         title={t("car_maintenance.hold_title", { amrId })}
         onCancel={() => setHoldOpen(false)}
         onOk={() => holdMutation.mutate(true)}
-        confirmLoading={holdMutation.isLoading}
+        confirmLoading={holdMutation.isPending}
         okText={t("utils.confirm")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

@@ -78,7 +78,11 @@ const LockByMissionPanel: FC<{
   const queryClient = useQueryClient();
 
   // 獲取後端資料
-  const { data: responseData, isLoading } = useQuery({
+  const {
+    data: responseData,
+    isPending: isLoading,
+    error,
+  } = useQuery({
     queryKey: ["locByMissionConfig"],
     queryFn: async () => {
       const response = await client.get<{ data: ConfigItem[] }>(
@@ -86,8 +90,10 @@ const LockByMissionPanel: FC<{
       );
       return response.data;
     },
-    onError: (e: ErrorResponse) => errorHandler(e, messageApi),
   });
+  useEffect(() => {
+    if (error) errorHandler(error as unknown as ErrorResponse, messageApi);
+  }, [error, messageApi]);
 
   const configList = responseData?.data || [];
 

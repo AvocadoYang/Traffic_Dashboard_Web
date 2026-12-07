@@ -115,9 +115,9 @@ const RunHistory: FC<{ kind: "single" | "sweep" }> = ({ kind }) => {
     <div data-testid="simv2-history">
       <Title>
         <span>{t("sim_v2.history.title")}</span>
-        <small>{runs.isLoading ? <Spin size="small" /> : t("sim_v2.history.count", { count: list.length })}</small>
+        <small>{runs.isPending ? <Spin size="small" /> : t("sim_v2.history.count", { count: list.length })}</small>
       </Title>
-      {!list.length && !runs.isLoading && <div style={{ fontSize: 12, color: "var(--c-text-muted)" }}>{t(`sim_v2.history.empty_${kind}`)}</div>}
+      {!list.length && !runs.isPending && <div style={{ fontSize: 12, color: "var(--c-text-muted)" }}>{t(`sim_v2.history.empty_${kind}`)}</div>}
       {shown.map((r) => {
         const b = briefOf(r.summary);
         const stale = !!b && b.hash !== current;

@@ -200,7 +200,7 @@ const MirMissionPanel: FC<{
     | undefined;
 }> = ({ attributes, listeners }) => {
   const { t } = useTranslation();
-  const { data, isLoading } = useAllMirMission();
+  const { data, isPending: isLoading } = useAllMirMission();
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Selected | null>(null);

@@ -1,4 +1,4 @@
-import { array, string, object, ValidationError, number, boolean } from "yup";
+import { z } from "zod";
 import {
   from,
   fromEventPattern,
@@ -34,9 +34,7 @@ const profiles$ = fromEventPattern(
 
     return from([message]);
   }),
-  distinctUntilChanged(
-    (prev, curr) => deepEqual(prev, curr),
-  ),
+  distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
   // 資料沒變時 distinctUntilChanged 不會再發,晚訂閱的元件(例如貨物面板)
   // 會一直拿不到資料,所以要 replay 最新一筆
   shareReplay({ bufferSize: 1, refCount: true }),
@@ -48,11 +46,7 @@ const useElevatorSocket = () => {
 
   useEffect(() => {
     const subscription = profiles$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr),
-        ),
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((filteredData) => {
         if (filteredData) {
           setCargoInfo(filteredData);

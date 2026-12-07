@@ -83,7 +83,7 @@ const ImportStepModal: FC<Props> = ({
       onCancel={close}
       onOk={() => pick && importMutation.mutate(pick)}
       okButtonProps={{ disabled: !pick }}
-      confirmLoading={importMutation.isLoading}
+      confirmLoading={importMutation.isPending}
       okText={t("utils.confirm")}
       cancelText={t("utils.cancel")}
       destroyOnHidden

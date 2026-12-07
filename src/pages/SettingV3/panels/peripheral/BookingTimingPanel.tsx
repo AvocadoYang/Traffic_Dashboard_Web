@@ -44,7 +44,7 @@ import {
 const BookingTimingPanel: FC = () => {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
-  const { data: config, isLoading } = useBookingTimingConfig();
+  const { data: config, isPending: isLoading } = useBookingTimingConfig();
 
   if (isLoading || !config) return <Skeleton active />;
 
