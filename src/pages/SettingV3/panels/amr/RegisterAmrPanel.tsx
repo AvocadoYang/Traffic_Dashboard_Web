@@ -255,12 +255,22 @@ const RegisterAmrPanel: FC = () => {
 
   const toggleRow = (row: RegisterRow) =>
     row.is_enable ? (
-      <GhostButton
-        onClick={() => enableMutation.mutate({ id: row.id, isEnable: false })}
+      <Popconfirm
+        title={t("setting_amr.register_amr.disable_confirm_title")}
+        description={
+          <div style={{ maxWidth: 320 }}>
+            {t("setting_amr.register_amr.disable_confirm")}
+          </div>
+        }
+        okText={t("utils.confirm")}
+        cancelText={t("utils.cancel")}
+        onConfirm={() => enableMutation.mutate({ id: row.id, isEnable: false })}
       >
-        <CloseCircleOutlined />
-        {t("utils.inactive")}
-      </GhostButton>
+        <GhostButton>
+          <CloseCircleOutlined />
+          {t("utils.inactive")}
+        </GhostButton>
+      </Popconfirm>
     ) : (
       <GhostButton
         onClick={() => enableMutation.mutate({ id: row.id, isEnable: true })}
