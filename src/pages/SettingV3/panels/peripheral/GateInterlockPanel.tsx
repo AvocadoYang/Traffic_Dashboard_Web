@@ -88,7 +88,7 @@ const GateInterlockPanel: FC = () => {
             <Switch
               data-testid="gate-interlock-switch"
               checked={enabled}
-              loading={saveMutation.isLoading}
+              loading={saveMutation.isPending}
               onChange={onToggle}
             />
             <Tag>{enabled ? t("gate_interlock.on") : t("gate_interlock.off")}</Tag>
