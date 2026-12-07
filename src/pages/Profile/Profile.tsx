@@ -11,7 +11,7 @@ import {
 import Layout, { Content } from "antd/es/layout/layout";
 import styled from "styled-components";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import Header from "@/components/Header";
 import { useMyProfile } from "@/api/useProfile";
 import { UserAvatar } from "@/components/UserAvatar/UserAvatar";

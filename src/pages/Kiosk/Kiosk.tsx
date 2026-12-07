@@ -12,7 +12,7 @@ import {
   CaretRightOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import dayjs from "dayjs";
 import styled, { keyframes } from "styled-components";
 import BrandLogo from "@/components/BrandLogo";

@@ -7,7 +7,7 @@ import {
   LockOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HOME_PAGES, MyProfile, PROFILE_KEY } from "@/api/useProfile";
 import { CHAT_KEY } from "@/api/useSiteChat";
