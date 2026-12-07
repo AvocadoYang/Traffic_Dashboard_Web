@@ -1,14 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export type MirMissionVariableValueType =
-  | "float"
-  | "int"
-  | "bool"
-  | "string"
-  | "location"
-  | "mixed";
+  "float" | "int" | "bool" | "string" | "location" | "mixed";
 
 export interface MirMissionVariable {
   name: string;
@@ -16,23 +11,23 @@ export interface MirMissionVariable {
   is_location: boolean;
 }
 
-const schema = object({
-  mission_title_id: string().required(),
-  variables: array(
-    object({
-      name: string().required(),
-      value_type: string().required(),
-      is_location: boolean().required(),
-    }).required(),
-  ).required(),
-}).required();
+const schema = z.looseObject({
+  mission_title_id: z.string(),
+  variables: z.array(
+    z.looseObject({
+      name: z.string(),
+      value_type: z.string(),
+      is_location: z.boolean(),
+    }),
+  ),
+});
 
 const getMirMissionVariables = async (amrId: string, missionName: string) => {
   const { data } = await client.get<unknown>(
     "api/setting/mir-mission-variables",
     { params: { amrId, missionName } },
   );
-  const result = await schema.validate(data);
+  const result = await schema.parseAsync(data);
   return result.variables as MirMissionVariable[];
 };
 

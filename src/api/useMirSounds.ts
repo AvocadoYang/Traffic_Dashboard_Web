@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export interface MirSound {
@@ -12,21 +12,21 @@ export interface MirSound {
   volume: number;
 }
 
-const schema = array(
-  object({
-    guid: string().required(),
-    name: string().optional().default(""),
-    url: string().optional().default(""),
-    length: string().optional().default(""),
-    volume: number().optional().default(0),
-  }).required(),
-).required();
+const schema = z.array(
+  z.object({
+    guid: z.string(),
+    name: z.string().optional().default(""),
+    url: z.string().optional().default(""),
+    length: z.string().optional().default(""),
+    volume: z.number().optional().default(0),
+  }),
+);
 
 const getMirSounds = async (amrId: string) => {
   const { data } = await client.get<unknown>("api/setting/mir-sounds", {
     params: { amrId },
   });
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result as MirSound[];
 };
 

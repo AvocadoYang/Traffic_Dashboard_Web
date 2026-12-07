@@ -1,28 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string, number, InferType, boolean, date } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  success: boolean().required(),
-  totalSize: number().required(),
-  backups: array(
-    object({
-      file: string().optional(),
-      fullPath: string().optional(),
-      size: number().optional(),
-      createdAt: date().optional(),
-    })
-  )
-    .required() // You still require the key to exist
-    .nullable(),
+const schema = z.object({
+  success: z.boolean(),
+  totalSize: z.number(),
+  backups: z.array(
+    z
+      .object({
+        file: z.string().optional(),
+        fullPath: z.string().optional(),
+        size: z.number().optional(),
+        createdAt: z.coerce.date().optional(),
+      })
+      .prefault({}),
+  ),
 });
 
 const getBackup = async () => {
   const { data } = await client.get<unknown>("api/setting/backup");
 
-  const validatedData = await schema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 

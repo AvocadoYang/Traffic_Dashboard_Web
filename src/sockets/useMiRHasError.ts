@@ -1,4 +1,4 @@
-import { array, string, object, ValidationError, number, boolean } from "yup";
+import { z } from "zod";
 import {
   from,
   fromEventPattern,
@@ -11,10 +11,10 @@ import { io } from "./socketConnect";
 import { Elevator_Info } from "@/types/peripheral";
 import { deepEqual } from "@/utils/deepEqual";
 
-const schema = object({
-  amrId: string().required(),
-  hasError: boolean().required()
-}).optional();
+const schema = z.object({
+  amrId: z.string(),
+  hasError: z.boolean(),
+});
 
 const profiles$ = fromEventPattern(
   (next) => {
@@ -23,36 +23,28 @@ const profiles$ = fromEventPattern(
   },
   (next) => {
     io.off("hasError", next);
-  }
+  },
 ).pipe(
   switchMap((msg) =>
     from(
-      schema
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
-          console.error(err.message);
-          console.error("script mismatch: ", err.value);
-          return undefined;
-        })
-    )
+      schema.parseAsync(msg).catch((err: z.ZodError) => {
+        console.error(err.message);
+        console.error("script mismatch: ", err.issues);
+        return undefined;
+      }),
+    ),
   ),
-  distinctUntilChanged(
-    (prev, curr) => deepEqual(prev, curr)
-  ),
-  share()
+  distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
+  share(),
 );
 const useMiRHasError = () => {
   const [hasError, setHasError] = useState<boolean>();
 
   useEffect(() => {
     const subscription = profiles$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr)
-        )
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((data) => {
-        setHasError(data?.hasError)
+        setHasError(data?.hasError);
       });
 
     return () => {

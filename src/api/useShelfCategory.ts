@@ -1,29 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string, number, InferType } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const shelfSchema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    shelf_style: string().required(),
-    Height: array(
-      object({
-        id: string().required(),
-        height: number().required(),
-        shelfCategoryId: string().required(),
-      }).optional(),
-    ).optional(),
-  }).required(),
-);
+const shelfSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      shelf_style: z.string(),
+      Height: z
+        .array(
+          z.object({
+            id: z.string(),
+            height: z.number(),
+            shelfCategoryId: z.string(),
+          }),
+        )
+        .optional(),
+    }),
+  )
+  .optional();
 
 const getShelfCategory = async () => {
   const { data } = await client.get<unknown>("api/setting/all-shelf-category");
 
   // console.log(data);
-  const validatedData = await shelfSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await shelfSchema.parseAsync(data);
   return validatedData;
 };
 
@@ -44,6 +46,6 @@ export type ShelfCategoryWithoutList = {
   Height: ShelfHeight[] | undefined;
 };
 
-export type ShelfCategory = InferType<typeof shelfSchema>;
+export type ShelfCategory = z.infer<typeof shelfSchema>;
 
 export default useShelfCategory;

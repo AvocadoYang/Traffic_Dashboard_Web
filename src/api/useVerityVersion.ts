@@ -1,17 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { object, string } from "yup";
+import { z } from "zod";
 import httpClient from "./axiosClient";
 
-const versionSchema = object({
-  version: string().required(),
-}).required();
+const versionSchema = z.object({
+  version: z.string(),
+});
 
 const getVersion = async () => {
   const { data } = await httpClient.get<unknown>("api/test/version");
 
-  const validatedData = await versionSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await versionSchema.parseAsync(data);
   return validatedData;
 };
 

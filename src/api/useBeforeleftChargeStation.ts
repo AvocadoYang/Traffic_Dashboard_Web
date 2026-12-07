@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 const getBLCS = async () => {
@@ -8,19 +8,23 @@ const getBLCS = async () => {
   );
 
   const schema = () =>
-    array(
-      object({
-        id: string().optional(),
-        active: boolean().optional(),
-        amrId: array(string().optional()).optional(),
-        // 這一筆只管哪些充電站; 空的 = 所有充電站 (舊後端不會給這一欄)
-        stationLocationIds: array(string().required()).optional(),
-        missionId: string().optional().nullable(),
-        name: string().optional().nullable(),
-      }).optional(),
-    ).optional();
+    z
+      .array(
+        z
+          .object({
+            id: z.string().optional(),
+            active: z.boolean().optional(),
+            amrId: z.array(z.string().optional()).optional(),
+            // 這一筆只管哪些充電站; 空的 = 所有充電站 (舊後端不會給這一欄)
+            stationLocationIds: z.array(z.string()).optional(),
+            missionId: z.string().nullish(),
+            name: z.string().nullish(),
+          })
+          .prefault({}),
+      )
+      .optional();
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 /** 進入充電站強制任務, 回來的形狀跟離開充電站強制任務一樣 */
@@ -29,18 +33,21 @@ const getBECS = async () => {
     "api/setting/all-before-enter-charge-station",
   );
 
-  return array(
-    object({
-      id: string().optional(),
-      active: boolean().optional(),
-      amrId: array(string().optional()).optional(),
-      stationLocationIds: array(string().required()).optional(),
-      missionId: string().optional().nullable(),
-      name: string().optional().nullable(),
-    }).optional(),
-  )
+  return z
+    .array(
+      z
+        .object({
+          id: z.string().optional(),
+          active: z.boolean().optional(),
+          amrId: z.array(z.string().optional()).optional(),
+          stationLocationIds: z.array(z.string()).optional(),
+          missionId: z.string().nullish(),
+          name: z.string().nullish(),
+        })
+        .prefault({}),
+    )
     .optional()
-    .validate(data, { stripUnknown: true });
+    .parseAsync(data);
 };
 
 export const useBECS = () => {

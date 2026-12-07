@@ -1,20 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, InferType, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    custom_name: string().required(),
-    is_default: boolean().required(),
-    format: string().optional(),
-    unique_key: string().required(),
-  }).optional()
-).required();
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    custom_name: z.string(),
+    is_default: z.boolean(),
+    format: z.string().optional(),
+    unique_key: z.string(),
+  }),
+);
 
 const getData = async () => {
   const { data } = await client.get<unknown>(
-    "api/setting/custom-cargo-metadata"
+    "api/setting/custom-cargo-metadata",
   );
 
   // 舊備份還原後可能留下沒有 unique_key 的格式，這種格式無法使用；
@@ -26,7 +26,7 @@ const getData = async () => {
       )
     : data;
 
-  return schema.validate(rows, { stripUnknown: true });
+  return schema.parseAsync(rows);
 };
 
 const useCustomCargoFormat = () => {
@@ -37,6 +37,6 @@ const useCustomCargoFormat = () => {
   });
 };
 
-export type Custom_Cargo_Format_Type = InferType<typeof schema>;
+export type Custom_Cargo_Format_Type = z.infer<typeof schema>;
 
 export default useCustomCargoFormat;

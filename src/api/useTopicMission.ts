@@ -1,4 +1,4 @@
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { useQuery } from "@tanstack/react-query";
 
@@ -6,18 +6,18 @@ const getTopic = async () => {
   const { data } = await client.get<unknown>("api/setting/topic-task");
 
   const schema = () =>
-    array(
-      object({
-        id: string().required(),
-        amrId: array(string().required()).required(),
-        topicId: number().required(),
-        active: boolean().required(),
-        taskName: string().required(),
-        taskId: string().required(),
-      }).required(),
-    ).required();
+    z.array(
+      z.object({
+        id: z.string(),
+        amrId: z.array(z.string()),
+        topicId: z.number(),
+        active: z.boolean(),
+        taskName: z.string(),
+        taskId: z.string(),
+      }),
+    );
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 export const useTopicMission = () => {

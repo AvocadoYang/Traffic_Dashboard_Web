@@ -2,7 +2,7 @@ import { Form, FormInstance, InputNumber, Select } from "antd";
 import { FC, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "@/api/axiosClient";
 import useAllMissionTitles from "@/api/useMissionTitle";
 import useName from "@/api/useAmrName";
@@ -140,27 +140,31 @@ const getSelectedCharge = async (id: string) => {
   );
 
   const schema = () =>
-    object({
-      id: string().required(),
-      active: boolean().optional().nullable(),
-      aggressiveThreshold: number().optional().nullable(),
-      fullThreshold: number().optional().nullable(),
-      availableGetTaskThreshold: number().optional().nullable(),
-      passiveThreshold: number().optional().nullable(),
-      aggressiveTriggerDelayMin: number().optional().nullable(),
-      availableGetTaskTriggerDelayMin: number().optional().nullable(),
-      passiveTriggerDelayMin: number().optional().nullable(),
-      titleId: string().optional().nullable(),
-      amr: array(
-        object({
-          fullName: string().optional(),
-          id: string().optional(),
-          isReal: boolean().optional(),
-        }),
-      ).optional(),
-    }).required();
+    z.object({
+      id: z.string(),
+      active: z.boolean().nullish(),
+      aggressiveThreshold: z.number().nullish(),
+      fullThreshold: z.number().nullish(),
+      availableGetTaskThreshold: z.number().nullish(),
+      passiveThreshold: z.number().nullish(),
+      aggressiveTriggerDelayMin: z.number().nullish(),
+      availableGetTaskTriggerDelayMin: z.number().nullish(),
+      passiveTriggerDelayMin: z.number().nullish(),
+      titleId: z.string().nullish(),
+      amr: z
+        .array(
+          z
+            .object({
+              fullName: z.string().optional(),
+              id: z.string().optional(),
+              isReal: z.boolean().optional(),
+            })
+            .prefault({}),
+        )
+        .optional(),
+    });
 
-  const parsed = await schema().validate(data, { stripUnknown: true });
+  const parsed = await schema().parseAsync(data);
 
   const amrIds = parsed.amr?.map((r) => r.fullName);
 

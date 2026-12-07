@@ -23,7 +23,7 @@ import {
 } from "@ant-design/icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "@/api/axiosClient";
 import useCharge from "@/api/useCharge";
 import { Err } from "@/utils/responseErr";
@@ -79,32 +79,36 @@ type ChargeFormValues = {
   manualChargePriority?: number;
 };
 
-const selectedSchema = object({
-  id: string().required(),
-  active: boolean().optional().nullable(),
-  aggressiveThreshold: number().optional().nullable(),
-  fullThreshold: number().optional().nullable(),
-  availableGetTaskThreshold: number().optional().nullable(),
-  passiveThreshold: number().optional().nullable(),
-  aggressiveTriggerDelayMin: number().optional().nullable(),
-  availableGetTaskTriggerDelayMin: number().optional().nullable(),
-  passiveTriggerDelayMin: number().optional().nullable(),
-  manualChargePriority: number().optional().nullable(),
-  titleId: string().optional().nullable(),
-  amr: array(
-    object({
-      fullName: string().optional(),
-      id: string().optional(),
-      isReal: boolean().optional(),
-    }),
-  ).optional(),
-}).required();
+const selectedSchema = z.object({
+  id: z.string(),
+  active: z.boolean().nullish(),
+  aggressiveThreshold: z.number().nullish(),
+  fullThreshold: z.number().nullish(),
+  availableGetTaskThreshold: z.number().nullish(),
+  passiveThreshold: z.number().nullish(),
+  aggressiveTriggerDelayMin: z.number().nullish(),
+  availableGetTaskTriggerDelayMin: z.number().nullish(),
+  passiveTriggerDelayMin: z.number().nullish(),
+  manualChargePriority: z.number().nullish(),
+  titleId: z.string().nullish(),
+  amr: z
+    .array(
+      z
+        .object({
+          fullName: z.string().optional(),
+          id: z.string().optional(),
+          isReal: z.boolean().optional(),
+        })
+        .prefault({}),
+    )
+    .optional(),
+});
 
 const getSelectedCharge = async (id: string) => {
   const { data } = await client.get<unknown>(
     `api/setting/selected-charge?id=${id}`,
   );
-  return selectedSchema.validate(data, { stripUnknown: true });
+  return selectedSchema.parseAsync(data);
 };
 
 const ChargePanel: FC = () => {
@@ -137,8 +141,7 @@ const ChargePanel: FC = () => {
       aggressiveTriggerDelayMin: selected.aggressiveTriggerDelayMin,
       passiveTriggerDelayMin: selected.passiveTriggerDelayMin,
       manualChargePriority: selected.manualChargePriority ?? 1,
-      availableGetTaskTriggerDelayMin:
-        selected.availableGetTaskTriggerDelayMin,
+      availableGetTaskTriggerDelayMin: selected.availableGetTaskTriggerDelayMin,
     });
   }, [form, editingId, selected]);
 
@@ -314,8 +317,7 @@ const ChargePanel: FC = () => {
       title: t("charge.passiveThreshold"),
       key: "passive",
       width: 120,
-      render: (_, r) =>
-        threshold(r.passiveThreshold, r.passiveTriggerDelayMin),
+      render: (_, r) => threshold(r.passiveThreshold, r.passiveTriggerDelayMin),
     },
     {
       title: t("charge.available_get_task"),
@@ -332,7 +334,8 @@ const ChargePanel: FC = () => {
       dataIndex: "fullThreshold",
       key: "fullThreshold",
       width: 90,
-      render: (v: number | null) => (v === null || v === undefined ? "—" : `${v}%`),
+      render: (v: number | null) =>
+        v === null || v === undefined ? "—" : `${v}%`,
     },
     {
       title: "",

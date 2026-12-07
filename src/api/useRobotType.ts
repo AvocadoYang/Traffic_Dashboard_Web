@@ -1,26 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, InferType, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    value: string().required(),
-    width: number().required(),
-    height: number().required(),
-    length: number().required(),
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    value: z.string(),
+    width: z.number(),
+    height: z.number(),
+    length: z.number(),
     // 模擬的 3D 回放照車型畫模型 (見 Fleet3D/vehicleModels); 舊後端沒有這幾個欄位
-    model_3d: string().nullable().optional().default(null),
-    model_3d_yaw: number().optional().default(0),
-    model_3d_file: object({ updated_at: string().required() }).nullable().optional().default(null),
-  }).optional()
-).required();
+    model_3d: z.string().nullish().default(null),
+    model_3d_yaw: z.number().optional().default(0),
+    model_3d_file: z
+      .object({ updated_at: z.string() })
+      .nullable()
+      .default(null),
+  }),
+);
 
 const getRobot = async () => {
   const { data } = await client.get<unknown>("api/simulate/all-robot-type");
 
-  return schema.validate(data, { stripUnknown: true });
+  return schema.parseAsync(data);
 };
 
 const useRobotType = () => {
@@ -31,6 +34,6 @@ const useRobotType = () => {
   });
 };
 
-export type ScriptRobotType = InferType<typeof schema>;
+export type ScriptRobotType = z.infer<typeof schema>;
 
 export default useRobotType;

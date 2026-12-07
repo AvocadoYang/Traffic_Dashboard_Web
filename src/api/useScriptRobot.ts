@@ -1,28 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, InferType, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    full_name: string().required(),
-    is_in_script: boolean().required(),
-    load_speed: number().required(),
-    offload_speed: number().required(),
-    move_speed: number().required(),
-    script_placement_location: string().optional().nullable(),
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    full_name: z.string(),
+    is_in_script: z.boolean(),
+    load_speed: z.number(),
+    offload_speed: z.number(),
+    move_speed: z.number(),
+    script_placement_location: z.string().nullish(),
 
-    Robot_type: object({
-      id: string().required(),
-      name: string().required(),
-    }).required(),
-  }).optional()
-).required();
+    Robot_type: z.object({
+      id: z.string(),
+      name: z.string(),
+    }),
+  }),
+);
 
 const getRobot = async () => {
   const { data } = await client.get<unknown>("api/simulate/all-robot");
 
-  return schema.validate(data, { stripUnknown: true });
+  return schema.parseAsync(data);
 };
 
 const useScriptRobot = () => {
@@ -33,6 +33,6 @@ const useScriptRobot = () => {
   });
 };
 
-export type ScriptRobotType = InferType<typeof schema>;
+export type ScriptRobotType = z.infer<typeof schema>;
 
 export default useScriptRobot;

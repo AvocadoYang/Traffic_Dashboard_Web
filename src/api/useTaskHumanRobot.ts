@@ -1,28 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
-import { array, object, string, boolean, number, InferType } from "yup";
+import { z } from "zod";
 
-const robotActionSchema = array(
-  object({
-    id: string().required("ID is required"),
-    process_order: number().required("Process order is required"),
-    disable: boolean().required("Disable flag is required"),
+const robotActionSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      process_order: z.number(),
+      disable: z.boolean(),
 
-    operation: object({
-      locationId: number().optional(),
-      type: array(
-        string().required("Operation type must be a string"),
-      ).optional(),
-      control: array(string().required("Control must be a string")).optional(),
-      param: array(
-        object({
-          joint: string().optional(),
-          value: number().optional(),
-        }),
-      ).optional(),
-    }).required("Operation object is required"),
-  }).optional(),
-).optional();
+      operation: z
+        .object({
+          locationId: z.number().optional(),
+          type: z.array(z.string()).optional(),
+          control: z.array(z.string()).optional(),
+          param: z
+            .array(
+              z
+                .object({
+                  joint: z.string().optional(),
+                  value: z.number().optional(),
+                })
+                .prefault({}),
+            )
+            .optional(),
+        })
+        .prefault({}),
+    }),
+  )
+  .optional();
 
 const getRelateTask = async (key: string) => {
   const { data } = await client.post<unknown>(
@@ -31,9 +37,7 @@ const getRelateTask = async (key: string) => {
       key,
     },
   );
-  const validatedData = await robotActionSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await robotActionSchema.parseAsync(data);
   return validatedData;
 };
 
@@ -54,6 +58,6 @@ const useTaskHumanRobot = (key: string) => {
     refetchInterval: 2000,
   });
 };
-export type TaskType = InferType<typeof robotActionSchema>;
+export type TaskType = z.infer<typeof robotActionSchema>;
 
 export default useTaskHumanRobot;

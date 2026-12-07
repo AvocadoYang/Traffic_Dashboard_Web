@@ -1,27 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string, number, InferType } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    name: string().optional().nullable(),
-    locationId: string().required(),
-    bind_mission: object({
-      id: string().required(),
-      name: string().optional().nullable(),
-    })
-      .optional()
-      .nullable(),
-  }).required(),
-);
+const schema = z
+  .array(
+    z.object({
+      id: z.string(),
+      name: z.string().nullish(),
+      locationId: z.string(),
+      bind_mission: z
+        .object({
+          id: z.string(),
+          name: z.string().nullish(),
+        })
+        .nullable(),
+    }),
+  )
+  .optional();
 
 const getBlind = async () => {
   const { data } = await client.get<unknown>("api/setting/all-blind-mission");
 
-  const validatedData = await schema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 

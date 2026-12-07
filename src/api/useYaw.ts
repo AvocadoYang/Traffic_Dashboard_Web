@@ -1,20 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string, number, InferType } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const yawSchema = array(
-  object({
-    id: string().required(),
-    yaw: number().required(),
-  }).required(),
-);
+const yawSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      yaw: z.number(),
+    }),
+  )
+  .optional();
 
 const getYaw = async () => {
   const { data } = await client.get<unknown>("api/setting/all-yaw");
 
-  const validatedData = await yawSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await yawSchema.parseAsync(data);
   return validatedData;
 };
 
@@ -22,7 +22,7 @@ const useYaw = () => {
   return useQuery(["yaw"], getYaw);
 };
 
-export type YawType = InferType<typeof yawSchema>;
+export type YawType = z.infer<typeof yawSchema>;
 
 export type YawTypeWithoutList = {
   id: string;

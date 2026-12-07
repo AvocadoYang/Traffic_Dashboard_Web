@@ -1,36 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, InferType, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  id: string().required(),
-  name: string().required(),
-  MissionTitleBridgeCategory: array(
-    object({
-      Category: object({
-        id: string().required(),
-        tagName: string().required(),
-        color: string().required(),
-      }).required(),
-    }),
-  ).optional(),
-  Robot_types: object({
-    id: string().required(),
-    name: string().required(),
-    value: string().required(),
-  }).required(),
-}).required();
+const schema = z.object({
+  id: z.string(),
+  name: z.string(),
+  MissionTitleBridgeCategory: z
+    .array(
+      z.object({
+        Category: z.object({
+          id: z.string(),
+          tagName: z.string(),
+          color: z.string(),
+        }),
+      }),
+    )
+    .optional(),
+  Robot_types: z.object({
+    id: z.string(),
+    name: z.string(),
+    value: z.string(),
+  }),
+});
 
 const getById = async (id: string) => {
   const { data } = await client.get<unknown>(
     `api/setting/mission-title-by-id?id=${id}`,
   );
 
-  const parsed = await schema.validate(data, { stripUnknown: true });
+  const parsed = await schema.parseAsync(data);
   return parsed;
 };
 
-export type MTType = InferType<typeof schema>;
+export type MTType = z.infer<typeof schema>;
 
 /**
  * query key 必須帶 id。之前 key 是固定的 ["mission-title-by-id"],

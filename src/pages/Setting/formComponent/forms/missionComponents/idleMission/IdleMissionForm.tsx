@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Form, InputNumber, message, Select, Button } from "antd";
 import { FC, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { array, object, string } from "yup";
+import { z } from "zod";
 import { PlusOutlined } from "@ant-design/icons";
 import styled from "styled-components";
 
@@ -122,14 +122,18 @@ const getIdleSelect = async () => {
   );
 
   const schema = () =>
-    array(
-      object({
-        label: string().optional(),
-        value: string().optional(),
-      }),
-    ).optional();
+    z
+      .array(
+        z
+          .object({
+            label: z.string().optional(),
+            value: z.string().optional(),
+          })
+          .prefault({}),
+      )
+      .optional();
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 const IdleMissionForm: FC = () => {

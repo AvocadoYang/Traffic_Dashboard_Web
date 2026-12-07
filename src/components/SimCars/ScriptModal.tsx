@@ -13,19 +13,19 @@ import {
 import { PlusOutlined, QuestionCircleOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "@/api/axiosClient";
 import { ErrorResponse } from "@/utils/globalType";
 import { errorHandler } from "@/utils/utils";
 import { refetchSimCars } from "./useSimCarPlacement";
 
-const schema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    isUsing: boolean().required(),
-  }).required(),
-).required();
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    isUsing: z.boolean(),
+  }),
+);
 
 type ScriptRow = { id: string; name: string; isUsing: boolean };
 
@@ -41,7 +41,7 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
   const { data, refetch } = useQuery(["simulate-all-script"], {
     queryFn: async () => {
       const res = await client.get<unknown>("api/simulate/all-script");
-      return schema.validate(res.data, { stripUnknown: true });
+      return schema.parseAsync(res.data);
     },
     enabled: open,
   });
@@ -135,15 +135,14 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
         onCancel={onClose}
         footer={null}
       >
-        <Form
-          form={form}
-          onFinish={({ name }) => createMutation.mutate(name)}
-        >
+        <Form form={form} onFinish={({ name }) => createMutation.mutate(name)}>
           <Flex gap="middle">
             <Form.Item
               label={t("utils.add")}
               name="name"
-              rules={[{ required: true, message: t("utils.required") as string }]}
+              rules={[
+                { required: true, message: t("utils.required") as string },
+              ]}
             >
               <Input />
             </Form.Item>
@@ -156,7 +155,9 @@ const ScriptModal: FC<{ open: boolean; onClose: () => void }> = ({
               />
             </Form.Item>
             <Tooltip title={t("sim.select_script.info")}>
-              <QuestionCircleOutlined style={{ alignSelf: "flex-start", marginTop: 8 }} />
+              <QuestionCircleOutlined
+                style={{ alignSelf: "flex-start", marginTop: 8 }}
+              />
             </Tooltip>
           </Flex>
         </Form>

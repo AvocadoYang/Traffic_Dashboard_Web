@@ -1,4 +1,4 @@
-import { boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { useQuery } from "@tanstack/react-query";
 
@@ -11,17 +11,17 @@ const getData = async (locationId: string) => {
   );
 
   const schema = () =>
-    object({
-      locationId: string().required(),
-      isEnable: boolean().required(),
-      isSpawnCargo: boolean().required(),
-      spawnTimeMs: number().required(),
-      activeShift: boolean().required(),
-      shiftTimeMs: number().required(),
-      shiftLocationId: string().nullable(),
-    }).required();
+    z.object({
+      locationId: z.string(),
+      isEnable: z.boolean(),
+      isSpawnCargo: z.boolean(),
+      spawnTimeMs: z.number(),
+      activeShift: z.boolean(),
+      shiftTimeMs: z.number(),
+      shiftLocationId: z.string().nullish(),
+    });
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 export const useOneConveyorMockConfig = (locationId: string) => {

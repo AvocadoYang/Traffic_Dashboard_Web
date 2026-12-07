@@ -12,23 +12,23 @@ import {
 } from "antd";
 import { FC, memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import { ErrorResponse } from "@/utils/globalType";
 import { errorHandler } from "@/utils/utils";
 import { InfoCircleOutlined } from "@ant-design/icons";
 import { GlobalLoadingPage } from "@/components/GlobalLoadingPage";
 
-const schema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    isUsing: boolean().required(),
-  }).optional(),
-).required();
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    isUsing: z.boolean(),
+  }),
+);
 
 const getAllScript = async () => {
   const { data } = await client.get<unknown>("api/simulate/all-script");
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result;
 };
 

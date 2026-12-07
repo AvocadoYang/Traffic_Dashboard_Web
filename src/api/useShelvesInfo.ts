@@ -1,24 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 const getShelvesInfo = async () => {
   const { data } = await client.get<unknown>("api/missions/quick-mission");
 
-  const schema = array(
-    object({
-      columnName: string().optional().nullable(),
-      level: number().required(),
-      locationId: string().required(),
-      hasCargo: boolean().required(),
+  const schema = z.array(
+    z.object({
+      columnName: z.string().nullish(),
+      level: z.number(),
+      locationId: z.string(),
+      hasCargo: z.boolean(),
     }),
-  ).required();
+  );
 
   // console.log(data)
 
-  const validatedData = await schema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 

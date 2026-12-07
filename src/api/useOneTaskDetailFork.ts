@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { Fork_Action } from "@/types/forkAction";
 
@@ -8,7 +8,7 @@ const getOneTask = async (key: string) => {
     "api/setting/one-task-detail-fork",
     {
       key,
-    }
+    },
   );
 
   // rev 是版本碼: 存檔時原樣帶回後端, 後端用它發現這個步驟被別人改過

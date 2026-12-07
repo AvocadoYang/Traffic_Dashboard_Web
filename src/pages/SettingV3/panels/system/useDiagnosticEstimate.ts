@@ -1,32 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { z } from "zod";
 import client from "@/api/axiosClient";
 import type { LogCategory } from "./diagnosticOptions";
 
-const schema = object({
-  maxBytes: number().required(),
-  categories: array(
-    object({
-      id: string().required(),
-      files: number().required(),
-      bytes: number().required(),
-    }).required(),
-  ).required(),
-  collectedBytes: number().required(),
-  truncated: array(
-    object({
-      file: string().required(),
-      originalBytes: number().required(),
-      keptBytes: number().required(),
-    }).required(),
-  ).required(),
-  skipped: array(
-    object({
-      file: string().required(),
-      bytes: number().required(),
-    }).required(),
-  ).required(),
-}).required();
+const schema = z.object({
+  maxBytes: z.number(),
+  categories: z.array(
+    z.object({
+      id: z.string(),
+      files: z.number(),
+      bytes: z.number(),
+    }),
+  ),
+  collectedBytes: z.number(),
+  truncated: z.array(
+    z.object({
+      file: z.string(),
+      originalBytes: z.number(),
+      keptBytes: z.number(),
+    }),
+  ),
+  skipped: z.array(
+    z.object({
+      file: z.string(),
+      bytes: z.number(),
+    }),
+  ),
+});
 
 /** 下載前的大小預估 (壓縮前); logs 沒給 = 全部分類 */
 const useDiagnosticEstimate = (hours: number, logs?: LogCategory[]) =>
@@ -37,7 +37,7 @@ const useDiagnosticEstimate = (hours: number, logs?: LogCategory[]) =>
         "api/setting/diagnostic-bundle/estimate",
         { params: { hours, logs: logs?.join(",") } },
       );
-      return schema.validate(data, { stripUnknown: true });
+      return schema.parseAsync(data);
     },
     keepPreviousData: true,
     retry: false,

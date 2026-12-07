@@ -1,25 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, number, InferType, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const chargeSchema = array(
-  object({
-    locationId: number().required(),
-    x: number().required(),
-    y: number().required(),
-    translateX: number().required(),
-    translateY: number().required(),
-    rotate: number().required(),
-    scale: number().required(),
-    flex_direction: string().required("all charge require"),
-  }).optional(),
-);
+const chargeSchema = z
+  .array(
+    z.object({
+      locationId: z.number(),
+      x: z.number(),
+      y: z.number(),
+      translateX: z.number(),
+      translateY: z.number(),
+      rotate: z.number(),
+      scale: z.number(),
+      flex_direction: z.string(),
+    }),
+  )
+  .optional();
 
 const getCharges = async () => {
   const { data } = await client.get<unknown>("api/setting/all-charge-station");
-  const validatedData = await chargeSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await chargeSchema.parseAsync(data);
   return validatedData;
 };
 
@@ -37,6 +37,6 @@ export type SingleChargeStation = {
   scale: number;
 };
 
-export type AllChargeStationType = InferType<typeof chargeSchema>;
+export type AllChargeStationType = z.infer<typeof chargeSchema>;
 
 export default useAllChargeStation;

@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { boolean, object } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  showSimulationUi: boolean().required(),
-  showSimulateV2: boolean().required(),
-}).required();
+const schema = z.object({
+  showSimulationUi: z.boolean(),
+  showSimulateV2: z.boolean(),
+});
 
 /**
  * 後端 YAML 決定的畫面開關, 實際案場會設 false:
@@ -17,7 +17,7 @@ const useUiConfig = () => {
   const { data, isLoading } = useQuery(["ui-config"], {
     queryFn: async () => {
       const res = await client.get<unknown>("api/simulate/ui-config");
-      return schema.validate(res.data, { stripUnknown: true });
+      return schema.parseAsync(res.data);
     },
     staleTime: Infinity,
   });

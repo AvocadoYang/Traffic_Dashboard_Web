@@ -1,10 +1,10 @@
 import { filter, from, fromEventPattern, share, switchMap } from "rxjs";
 import { io } from "./socketConnect";
 import { isDefined } from "ts-extras";
-import { string, ValidationError } from "yup";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 
-const schema = () => string().required();
+const schema = () => z.string();
 
 const elevator$ = fromEventPattern(
   (next) => {
@@ -13,21 +13,21 @@ const elevator$ = fromEventPattern(
   },
   (next) => {
     io.off("barcode-signal", next);
-  }
+  },
 ).pipe(
   switchMap((msg) =>
     from(
       schema()
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
+        .parseAsync(msg)
+        .catch((err: z.ZodError) => {
           console.error(err.message);
-          console.error("barcode socket schema mismatch: ", err.value);
+          console.error("barcode socket schema mismatch: ", err.issues);
           return undefined;
-        })
-    )
+        }),
+    ),
   ),
   filter(isDefined),
-  share()
+  share(),
 );
 
 export const useBarcodeSignal = () => {

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export interface MirIoModule {
@@ -9,20 +9,20 @@ export interface MirIoModule {
   type: string;
 }
 
-const schema = array(
-  object({
-    guid: string().required(),
-    url: string().optional().default(""),
-    name: string().required(),
-    type: string().optional().default(""),
-  }).required(),
-).required();
+const schema = z.array(
+  z.object({
+    guid: z.string(),
+    url: z.string().optional().default(""),
+    name: z.string(),
+    type: z.string().optional().default(""),
+  }),
+);
 
 const getMirIoModules = async (amrId: string) => {
   const { data } = await client.get<unknown>("api/setting/mir-io-modules", {
     params: { amrId },
   });
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result as MirIoModule[];
 };
 
