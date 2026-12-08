@@ -1,6 +1,10 @@
 import { FC, useEffect, useMemo, useState } from "react";
 import { Button, Empty, Select, Tooltip, message } from "antd";
-import { CloseOutlined, DisconnectOutlined } from "@ant-design/icons";
+import {
+  CloseOutlined,
+  DisconnectOutlined,
+  StopOutlined,
+} from "@ant-design/icons";
 import { useMutation } from "@tanstack/react-query";
 import { useAtom, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
@@ -17,6 +21,9 @@ import {
   useAdvantechIoSocket,
   useAdvantechIoStatus,
 } from "@/api/useAdvantech";
+import useAmrName from "@/api/useAmrName";
+import { useAllAmrStatus } from "@/sockets/useAMRInfo";
+import { MIR_READY_STATUS, useAllMiRStatus } from "@/sockets/useMirStatus";
 import { ErrorResponse } from "@/utils/globalType";
 import { errorHandler } from "@/utils/utils";
 import { OpenSimCarPanel } from "@/components/SimCars/simCarAtoms";
@@ -260,6 +267,16 @@ const ActionGrid = styled.div`
   }
 `;
 
+/** 緊急按鈕: 不管選哪個群組都在最上面 */
+const Emergency = styled.div`
+  && .ant-btn {
+    height: 44px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+`;
+
 const Hint = styled.div`
   font-size: 12px;
   color: var(--c-text-muted);
@@ -320,6 +337,44 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
     onError: (e: ErrorResponse) => errorHandler(e, messageApi),
     onSettled: (_, __, button) => setButtonRunning(button.id, false),
   });
+
+  // 退出專屬模式: 按下當下挑上線的車 (同 Kiosk: isOnline 且沒逾時; 車隊依模擬/實車過濾),
+  // MiR 狀態 Ready (且沒有保護性停止) 的優先, 沒有才用第一台上線的
+  const { data: amrName } = useAmrName();
+  const amrStatus = useAllAmrStatus();
+  const mirStatus = useAllMiRStatus();
+  const exitExclusiveMutation = useMutation({
+    mutationFn: (amrId: string) =>
+      client.post<{ ok: string; mirMissionId: number }>(
+        "api/setting/mir-exit-exclusive",
+        { amrId },
+      ),
+    onSuccess: (_, amrId) =>
+      void messageApi.success(
+        t("advantech.exit_exclusive.done", { amr: amrId }),
+      ),
+    onError: (e: ErrorResponse) => errorHandler(e, messageApi),
+  });
+  const exitExclusive = () => {
+    if (exitExclusiveMutation.isPending) return;
+    const wantReal = !amrName?.isSim;
+    const online = new Set(
+      amrStatus.filter((s) => s.isOnline && !s.isOverdue).map((s) => s.amrId),
+    );
+    const candidates =
+      amrName?.amrs
+        .filter((a) => a.isReal === wantReal && online.has(a.amrId))
+        .map((a) => a.amrId) ?? [];
+    const isReady = (id: string) =>
+      mirStatus[id]?.status === MIR_READY_STATUS &&
+      !mirStatus[id].protectiveStop;
+    const amrId = candidates.find(isReady) ?? candidates[0];
+    if (!amrId) {
+      void messageApi.warning(t("advantech.exit_exclusive.no_online"));
+      return;
+    }
+    exitExclusiveMutation.mutate(amrId);
+  };
 
   const toggle = () => {
     if (!open) setSimOpen(false);
@@ -458,6 +513,24 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
               aria-label={t("utils.close")}
             />
           </Head>
+
+          <Emergency>
+            <Tooltip
+              title={t("advantech.exit_exclusive.hint")}
+              mouseEnterDelay={0.4}
+            >
+              <Button
+                type="primary"
+                danger
+                block
+                icon={<StopOutlined />}
+                loading={exitExclusiveMutation.isPending}
+                onClick={exitExclusive}
+              >
+                {t("advantech.exit_exclusive.label")}
+              </Button>
+            </Tooltip>
+          </Emergency>
 
           {!groups ? null : groups.length === 0 ? (
             <Empty

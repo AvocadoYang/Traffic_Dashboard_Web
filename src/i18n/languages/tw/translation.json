@@ -6438,6 +6438,12 @@
       "no_states_hint": "到設定頁的群組卡新增, 例如 DO0 + DO1 → 專屬模式啟動。",
       "no_active": "沒有觸發中的狀態",
       "no_active_hint": "設定過的訊號組合現在都沒有亮。"
+    },
+    "exit_exclusive": {
+      "label": "退出專屬模式",
+      "hint": "優先用 MiR 狀態 Ready 的上線車 (沒有就用第一台上線的), 以最高優先權排入 MiR 上的「退出專屬模式」任務",
+      "no_online": "沒有上線的車, 無法送出「退出專屬模式」",
+      "done": "已在 {{amr}} 排入「退出專屬模式」任務"
     }
   },
   "backend_down": {

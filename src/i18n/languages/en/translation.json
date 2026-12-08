@@ -6437,6 +6437,12 @@
       "no_states_hint": "Add them on the group card in Settings, e.g. DO0 + DO1 → Exclusive mode on.",
       "no_active": "Nothing triggered",
       "no_active_hint": "None of the signal combinations you set up are on right now."
+    },
+    "exit_exclusive": {
+      "label": "Exit exclusive mode",
+      "hint": "Queues the MiR mission \"退出專屬模式\" at top priority on an online AMR, preferring one whose MiR status is Ready",
+      "no_online": "No AMR is online, so \"Exit exclusive mode\" was not sent",
+      "done": "Queued \"Exit exclusive mode\" on {{amr}}"
     }
   },
   "backend_down": {
