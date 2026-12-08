@@ -338,7 +338,8 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
     onSettled: (_, __, button) => setButtonRunning(button.id, false),
   });
 
-  // 退出專屬模式: 按下當下挑上線的車 (同 Kiosk: isOnline 且沒逾時; 車隊依模擬/實車過濾),
+  // 退出專屬模式: 按下當下挑上線的車 (同 useFirstAvailableAmrId: 只看沒逾時, 車隊依模擬/實車過濾;
+  // 不能看 isOnline, 它是 arriveInit, 正常在跑的 MiR 也可能是 false),
   // MiR 狀態 Ready (且沒有保護性停止) 的優先, 沒有才用第一台上線的
   const { data: amrName } = useAmrName();
   const amrStatus = useAllAmrStatus();
@@ -359,7 +360,7 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
     if (exitExclusiveMutation.isPending) return;
     const wantReal = !amrName?.isSim;
     const online = new Set(
-      amrStatus.filter((s) => s.isOnline && !s.isOverdue).map((s) => s.amrId),
+      amrStatus.filter((s) => !s.isOverdue).map((s) => s.amrId),
     );
     const candidates =
       amrName?.amrs
