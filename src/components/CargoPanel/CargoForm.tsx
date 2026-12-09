@@ -129,7 +129,8 @@ const CargoForm: FC<{
 
   // 打開表單當下的內容。socket 每次更新都會換新物件,
   // 這裡固定住,輸入到一半才不會被即時資料洗掉
-  const [original] = useState(() => (cargo ? parseMetadata(cargo) : {}));
+  const [parsedOriginal] = useState(() => (cargo ? parseMetadata(cargo) : {}));
+  const [customId] = useState(() => cargo?.customId ?? null);
   const defaultFormatId =
     cargo?.customCargoMetadataId ??
     formats.find((f) => f.is_default)?.id ??
@@ -142,6 +143,17 @@ const CargoForm: FC<{
   }, [formatId, defaultFormatId]);
 
   const format = formats.find((f) => f.id === formatId);
+  // 車上的貨 metadata 可能沒有唯一鍵(例如 container id),只有後端填的 customId,
+  // 編輯時拿它補上,不然欄位會是空的
+  const uniqueKey = format?.unique_key;
+  const original = useMemo<CargoMetadata>(() => {
+    if (!uniqueKey || !customId) return parsedOriginal;
+    const current = parsedOriginal[uniqueKey];
+    if (current !== undefined && current !== null && current !== "") {
+      return parsedOriginal;
+    }
+    return { ...parsedOriginal, [uniqueKey]: customId };
+  }, [parsedOriginal, uniqueKey, customId]);
   const formatDefinition = format?.format;
   const fields = useMemo(
     () => parseFormatFields(format),
