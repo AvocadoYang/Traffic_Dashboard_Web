@@ -5,7 +5,7 @@ import * as THREE from "three";
 import styled from "styled-components";
 import { CloseOutlined, PauseOutlined, CaretRightOutlined, ReloadOutlined } from "@ant-design/icons";
 import { CreditsScene } from "./Scene";
-import { CREDITS, FINALE_START, PHOTO_URLS, ROLL_END, ROLL_START, TOTAL, segmentAt, smooth, window01 } from "./timeline";
+import { CREDITS, EPILOGUE, EPILOGUE_START, FINALE_START, PHOTO_URLS, ROLL_END, ROLL_START, STANZA_DUR, TOTAL, segmentAt, smooth, window01 } from "./timeline";
 
 // 製作名單: 全螢幕播放, 3D 雲海 + 團隊照片, 名單在右側往上捲
 // 空白鍵暫停, ← → 跳 10 秒, Esc 離開
@@ -262,6 +262,7 @@ const CreditsRoll: FC<Props> = ({ onClose, startAt = 0 }) => {
   const black = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLSpanElement>(null);
   const lastCaption = useRef<string>("");
+  const stanzas = useRef<(HTMLDivElement | null)[]>([]);
 
   const togglePause = useCallback(() => {
     pausedRef.current = !pausedRef.current;
@@ -309,7 +310,7 @@ const CreditsRoll: FC<Props> = ({ onClose, startAt = 0 }) => {
       const ch = roll.current.scrollHeight;
       const p = Math.min(1, Math.max(0, (t - ROLL_START) / (ROLL_END - ROLL_START)));
       roll.current.style.transform = `translate3d(0, ${vh - p * (ch + vh)}px, 0)`;
-      rollVp.current.style.opacity = String(1 - smooth((t - (FINALE_START - 1)) / 1.5));
+      rollVp.current.style.opacity = String(1 - smooth((t - (EPILOGUE_START - 1)) / 1.5));
     }
     if (opening.current) opening.current.style.opacity = String(window01(t, 1.2, 8.4, 1.6));
     // 照片日期
@@ -322,6 +323,11 @@ const CreditsRoll: FC<Props> = ({ onClose, startAt = 0 }) => {
       }
       caption.current.style.opacity = text && seg.kind === "photo" ? String(window01(t, seg.start + 0.8, seg.end - 0.6, 0.8)) : "0";
     }
+    stanzas.current.forEach((el, i) => {
+      if (!el) return;
+      const a = EPILOGUE_START + 1 + i * STANZA_DUR;
+      el.style.opacity = String(window01(t, a, a + STANZA_DUR - 0.6, 1.4));
+    });
     if (thanks.current) thanks.current.style.opacity = String(window01(t, FINALE_START + 5, TOTAL - 2.6, 2));
     if (thanks2.current) thanks2.current.style.opacity = String(window01(t, FINALE_START + 9, TOTAL - 2.6, 2));
     // 黑場: 開頭、結尾
@@ -379,6 +385,18 @@ const CreditsRoll: FC<Props> = ({ onClose, startAt = 0 }) => {
         </div>
       </Center>
       <Caption ref={caption} />
+      {EPILOGUE.map((lines, i) => (
+        <Center
+          key={i}
+          ref={(el) => {
+            stanzas.current[i] = el;
+          }}
+          style={{ top: "42%", lineHeight: 2.2 }}
+        >
+          <div style={{ fontSize: "clamp(22px, 2.1vw, 36px)", letterSpacing: "0.22em", marginRight: "-0.22em" }}>{lines[0]}</div>
+          <div style={{ fontSize: "clamp(15px, 1.35vw, 22px)", letterSpacing: "0.2em", marginRight: "-0.2em", color: "#f3e2bf" }}>{lines[1]}</div>
+        </Center>
+      ))}
       <Center ref={thanks} style={{ bottom: "calc(6vh + 9vh)", fontSize: "clamp(28px, 2.8vw, 46px)", letterSpacing: "0.3em" }}>
         Thank you
       </Center>

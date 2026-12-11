@@ -9,15 +9,25 @@ import PHOTOS from "./photos.json";
 export type SegmentSpec =
   | { kind: "opening"; dur: number }
   | { kind: "photo"; src: string; caption?: string | null; dur: number }
+  | { kind: "epilogue"; dur: number }
   | { kind: "finale"; src: string; caption?: string | null; dur: number };
 
 export type Segment = SegmentSpec & { start: number; end: number };
 
 const PHOTO_DUR = 6;
 
+/** 最後的話: 一段一段淡入淡出, 在結尾合照之前 */
+export const EPILOGUE: string[][] = [
+  ["謝謝康寧現場的弟兄們", "包容我們的每一次調整，陪我們熬過每一個夜晚"],
+  ["這一路上，有人先下了車", "團隊換過了一張又一張面孔"],
+  ["但每一段走過的路，都有你們", "我會永遠記得你們"],
+];
+export const STANZA_DUR = 6.5;
+
 const SPECS: SegmentSpec[] = [
   { kind: "opening", dur: 9 },
   ...PHOTOS.slice(0, -1).map((p) => ({ kind: "photo" as const, src: p.src, caption: p.caption, dur: PHOTO_DUR })),
+  { kind: "epilogue", dur: 1 + EPILOGUE.length * STANZA_DUR + 1 },
   ...PHOTOS.slice(-1).map((p) => ({ kind: "finale" as const, src: p.src, caption: p.caption, dur: 24 })),
 ];
 
@@ -32,9 +42,10 @@ export const TIMELINE: Segment[] = (() => {
 
 export const TOTAL = TIMELINE[TIMELINE.length - 1].end;
 export const FINALE_START = TIMELINE[TIMELINE.length - 1].start;
-/** 名單從開場結束後開始捲, 在 finale 之前捲完 */
+export const EPILOGUE_START = TIMELINE.find((s) => s.kind === "epilogue")!.start;
+/** 名單從開場結束後開始捲, 在最後的話之前捲完 */
 export const ROLL_START = TIMELINE[0].end + 2;
-export const ROLL_END = FINALE_START - 1;
+export const ROLL_END = EPILOGUE_START - 1;
 
 export const segmentAt = (t: number): Segment =>
   TIMELINE.find((s) => t >= s.start && t < s.end) ?? TIMELINE[TIMELINE.length - 1];
@@ -55,23 +66,25 @@ export const CREDITS: CreditBlock[] = [
   { type: "gap" },
   { type: "heading", text: "Development Team" },
   ...[
-    "Jimmy",
     "Charlie",
     "Peter",
     "Lido",
     "Jack",
+    "Jimmy",
+    "Rem",
     "Nike",
     "Jerry",
-    "Rem",
+    "John",
     "Andy",
     "Daniel",
-    "Bosion",
-    "John",
+    "Boson",
   ].map((text) => ({ type: "name" as const, text })),
   { type: "gap" },
   { type: "heading", text: "Special Thanks" },
-  { type: "name", text: "George" },
-  { type: "name", text: "Chris" },
+  ...["George", "Chris", "Chien-Min", "Matt", "Jacob", "Frank", "Crystal", "Albert", "Eugene", "Yu-Hsien"].map((text) => ({
+    type: "name" as const,
+    text,
+  })),
   { type: "gap" },
   { type: "line", text: "以及每一台在夜裡跑完最後一趟的車" },
 ];
