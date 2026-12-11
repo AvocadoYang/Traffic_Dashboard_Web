@@ -5,7 +5,7 @@
   },
   {
     "src": "/credits/02.jpg",
-    "caption": null
+    "caption": "2025.08"
   },
   {
     "src": "/credits/03.jpg",
@@ -13,7 +13,7 @@
   },
   {
     "src": "/credits/04.jpg",
-    "caption": "2025.08"
+    "caption": "2025.10"
   },
   {
     "src": "/credits/05.jpg",
@@ -21,11 +21,11 @@
   },
   {
     "src": "/credits/06.jpg",
-    "caption": "2025.10"
+    "caption": "2025.11"
   },
   {
     "src": "/credits/07.jpg",
-    "caption": "2025.11"
+    "caption": "2025.12"
   },
   {
     "src": "/credits/08.jpg",
@@ -33,7 +33,7 @@
   },
   {
     "src": "/credits/09.jpg",
-    "caption": "2026.02"
+    "caption": "2026.01"
   },
   {
     "src": "/credits/10.jpg",
@@ -41,15 +41,15 @@
   },
   {
     "src": "/credits/11.jpg",
-    "caption": "2026.03"
+    "caption": "2026.02"
   },
   {
     "src": "/credits/12.jpg",
-    "caption": "2026.06"
+    "caption": "2026.03"
   },
   {
     "src": "/credits/13.jpg",
-    "caption": "2026.06"
+    "caption": "2026.03"
   },
   {
     "src": "/credits/14.jpg",
@@ -61,19 +61,19 @@
   },
   {
     "src": "/credits/16.jpg",
-    "caption": "2026.07"
+    "caption": "2026.06"
   },
   {
     "src": "/credits/17.jpg",
-    "caption": "2026.08"
+    "caption": "2026.06"
   },
   {
     "src": "/credits/18.jpg",
-    "caption": "2026.08"
+    "caption": "2026.06"
   },
   {
     "src": "/credits/19.jpg",
-    "caption": "2026.08"
+    "caption": "2026.07"
   },
   {
     "src": "/credits/20.jpg",
@@ -81,14 +81,22 @@
   },
   {
     "src": "/credits/21.jpg",
-    "caption": null
+    "caption": "2026.08"
   },
   {
     "src": "/credits/22.jpg",
-    "caption": "2026.11"
+    "caption": "2026.08"
   },
   {
     "src": "/credits/23.jpg",
+    "caption": "2026.08"
+  },
+  {
+    "src": "/credits/24.jpg",
+    "caption": "2026.11"
+  },
+  {
+    "src": "/credits/25.jpg",
     "caption": "2026.12.11"
   }
 ]
