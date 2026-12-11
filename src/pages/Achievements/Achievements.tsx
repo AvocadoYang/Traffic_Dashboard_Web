@@ -1,6 +1,6 @@
-import { FC, useState } from "react";
-import { Alert, Progress, Segmented, Skeleton, Tag } from "antd";
-import { TrophyOutlined } from "@ant-design/icons";
+import { FC, Suspense, lazy, useState } from "react";
+import { Alert, Button, Progress, Segmented, Skeleton, Tag } from "antd";
+import { PlayCircleOutlined, TrophyOutlined } from "@ant-design/icons";
 import Layout, { Content } from "antd/es/layout/layout";
 import dayjs from "dayjs";
 import styled, { keyframes } from "styled-components";
@@ -9,6 +9,9 @@ import Header from "@/components/Header";
 import { AchievementIcon } from "@/components/Achievements/AchievementIcon";
 import { Achievement, DayReport, Tier, useAchievements, useDailyReport } from "@/api/useAchievements";
 import { mq } from "@/styles/responsive";
+
+// 製作名單用到 three, 按下播放才載入
+const CreditsRoll = lazy(() => import("@/components/CreditsRoll/CreditsRoll"));
 
 const StyledLayout = styled(Layout)`
   height: var(--app-height);
@@ -253,6 +256,7 @@ const Achievements: FC = () => {
   const { data, isPending: isLoading } = useAchievements();
   const { data: report } = useDailyReport();
   const [tab, setTab] = useState<Tab>("fleet");
+  const [credits, setCredits] = useState(false);
 
   const list = data ? data[tab] : [];
   const done = list.filter((a) => a.unlockedAt).length;
@@ -312,7 +316,19 @@ const Achievements: FC = () => {
             </ul>
           </Panel>
         )}
+        <Panel style={{ textAlign: "center" }}>
+          <h2 style={{ justifyContent: "center" }}>{t("achievements.credits.title")}</h2>
+          <p className="hint">{t("achievements.credits.hint")}</p>
+          <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => setCredits(true)}>
+            {t("achievements.credits.play")}
+          </Button>
+        </Panel>
       </StyledContent>
+      {credits && (
+        <Suspense fallback={null}>
+          <CreditsRoll onClose={() => setCredits(false)} />
+        </Suspense>
+      )}
     </StyledLayout>
   );
 };
