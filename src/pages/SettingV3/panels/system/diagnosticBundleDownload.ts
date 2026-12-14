@@ -134,8 +134,11 @@ export const downloadDiagnosticBundle = async () => {
     // 要在顯示結果之前停掉, 晚到的進度回應才不會蓋掉結果
     stopPolling();
     const disposition: string = res.headers["content-disposition"] ?? "";
-    const name =
-      /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "diagnostic.zip";
+    // 非 ASCII 檔名在 filename*=UTF-8''..., 先讀它
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+    const name = encoded
+      ? decodeURIComponent(encoded)
+      : (/filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "diagnostic.zip");
     const url = URL.createObjectURL(res.data as Blob);
     const link = document.createElement("a");
     link.href = url;

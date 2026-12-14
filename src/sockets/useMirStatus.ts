@@ -56,6 +56,28 @@ const MiR_Status_IO = {
   protectiveStop: false,
 };
 
+/** MiR 閒置可接任務的狀態字串 */
+export const MIR_READY_STATUS = "Ready";
+
+/** 每台車最新的 MiR 狀態 (amrId → status / protectiveStop); 只記收到過的車 */
+export const useAllMiRStatus = () => {
+  const [byAmr, setByAmr] = useState<
+    Record<string, { status: string; protectiveStop: boolean }>
+  >({});
+  useEffect(() => {
+    const sub = amrStatus$.subscribe(({ amrId, status, protectiveStop }) =>
+      setByAmr((prev) => {
+        const cur = prev[amrId];
+        if (cur?.status === status && cur.protectiveStop === protectiveStop)
+          return prev;
+        return { ...prev, [amrId]: { status, protectiveStop } };
+      }),
+    );
+    return () => sub.unsubscribe();
+  }, []);
+  return byAmr;
+};
+
 export const useMiRStatus = (amrId: string) => {
   const [MiR_Status, setMiRStatus] =
     useState<typeof MiR_Status_IO>(MiR_Status_IO);
