@@ -214,7 +214,8 @@
     "unknown_error": "發生未知錯誤",
     "edit_conflict": "這筆資料已經被其他人修改或刪除，已載入最新內容，請重新編輯",
     "total": "共 {{total}} 筆",
-    "of": "/"
+    "of": "/",
+    "fork_locked": "取放貨中，這一步做完才能刪除（緊急時請用強制刪除）"
   },
   "peripheral": {
     "Charging": "充電站",
