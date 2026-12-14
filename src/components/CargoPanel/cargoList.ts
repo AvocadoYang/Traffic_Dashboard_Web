@@ -108,11 +108,16 @@ export const withEdited = (
   cargoInfoId: string,
   formatId: string,
   metadata: CargoMetadata,
+  uniqueKey?: string | null,
 ): CargoPayload[] =>
   live.map((c) =>
     c.cargoInfoId === cargoInfoId
       ? {
           ...toPayload(c),
+          // 編號跟著表單走。清空時送空字串,後端靠它分辨「使用者清掉」和「沒帶編號」
+          ...(uniqueKey
+            ? { customId: String(metadata[uniqueKey] ?? "").trim() }
+            : {}),
           customCargoMetadataId: formatId,
           metadata: JSON.stringify(metadata),
         }
