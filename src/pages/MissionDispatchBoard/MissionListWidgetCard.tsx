@@ -190,7 +190,7 @@ const MissionListWidgetCard: FC<{
                   </StatusTag>
                   {m.amrId && <AmrLabel>{m.amrId}</AmrLabel>}
                   <MissionLabel>{missionLabel(m)}</MissionLabel>
-                  {canCancel && (
+                  {canCancel && !m.forkLocked && (
                     <DeleteMissionIcon
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => handleDeleteMission(e, m)}

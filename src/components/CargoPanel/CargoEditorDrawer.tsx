@@ -348,7 +348,13 @@ const CargoEditorDrawer: FC<{
           const ok = await run(
             (l) =>
               editingId
-                ? withEdited(l, editingId, formatId, metadata)
+                ? withEdited(
+                    l,
+                    editingId,
+                    formatId,
+                    metadata,
+                    formats.find((f) => f.id === formatId)?.unique_key,
+                  )
                 : withAdded(l, formatId, metadata),
             "cargo_panel.saved",
           );
