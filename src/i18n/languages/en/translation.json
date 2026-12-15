@@ -638,7 +638,7 @@
       "top_vehicle_value": "{{amrId}} ({{n}} missions)",
       "none": "—"
     },
-    "credits": {"title": "Credits", "hint": "The people and the vehicles who got us here.", "play": "Play the credits"},
+    "credits": {"title": "Credits"},
     "recent": "Recently unlocked",
     "fleet_name": "Fleet",
     "toast": {
