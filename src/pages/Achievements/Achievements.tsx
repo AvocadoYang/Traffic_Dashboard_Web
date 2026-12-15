@@ -1,6 +1,6 @@
 import { FC, Suspense, lazy, useState } from "react";
-import { Alert, Button, Progress, Segmented, Skeleton, Tag } from "antd";
-import { PlayCircleOutlined, TrophyOutlined } from "@ant-design/icons";
+import { Alert, Progress, Segmented, Skeleton, Tag } from "antd";
+import { TrophyOutlined } from "@ant-design/icons";
 import Layout, { Content } from "antd/es/layout/layout";
 import dayjs from "dayjs";
 import styled, { keyframes } from "styled-components";
@@ -30,6 +30,23 @@ const StyledContent = styled(Content)`
 
   ${mq.pad} {
     padding: var(--space-md);
+  }
+`;
+
+/** 製作名單入口: 頁面最底下一行灰色小字, 不做成按鈕 */
+const CreditsLink = styled.button`
+  align-self: center;
+  margin: var(--space-sm) 0 var(--space-md);
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--c-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
   }
 `;
 
@@ -316,13 +333,9 @@ const Achievements: FC = () => {
             </ul>
           </Panel>
         )}
-        <Panel style={{ textAlign: "center" }}>
-          <h2 style={{ justifyContent: "center" }}>{t("achievements.credits.title")}</h2>
-          <p className="hint">{t("achievements.credits.hint")}</p>
-          <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => setCredits(true)}>
-            {t("achievements.credits.play")}
-          </Button>
-        </Panel>
+        <CreditsLink type="button" onClick={() => setCredits(true)}>
+          {t("achievements.credits.title")}
+        </CreditsLink>
       </StyledContent>
       {credits && (
         <Suspense fallback={null}>

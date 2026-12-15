@@ -639,7 +639,7 @@
       "top_vehicle_value": "{{amrId}} ({{n}} 個任務)",
       "none": "—"
     },
-    "credits": {"title": "製作名單", "hint": "一路走來的人與車。", "play": "播放製作名單"},
+    "credits": {"title": "製作名單"},
     "recent": "最近解鎖",
     "fleet_name": "車隊",
     "toast": {
