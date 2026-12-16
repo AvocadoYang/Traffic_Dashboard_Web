@@ -1,27 +1,255 @@
-import { Alert, Badge, Button, Modal, Popover, Tag, message } from "antd";
+import { Modal, message } from "antd";
 import { usePermission } from "@/utils/permissions";
 import {
   CloudServerOutlined,
   CrownOutlined,
+  ExclamationCircleFilled,
   SyncOutlined,
+  WarningFilled,
   WarningOutlined,
 } from "@ant-design/icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import client from "@/api/axiosClient";
 import useHaStatus, { type HaStatus } from "@/api/useHaStatus";
 import { errorHandler } from "@/utils/utils";
 import { ErrorResponse } from "@/utils/globalType";
 
-const Panel = styled.div`
+/*
+ * 跟標題列其他控制項 (Header.tsx 的 controlBox / 使用者選單) 同一套語言:
+ * 方角、髮絲框、小字寬字距大寫, 狀態只用一顆色點 / 細色條表示, 不用 antd 的整塊色底 Tag / Alert。
+ * 彈出面板也自己畫 (不用 antd Popover), 外觀才會跟使用者選單一致。
+ */
+
+type Tone = "ok" | "idle" | "warning" | "error";
+
+// 色點 / 色條的顏色; 字用 *-text (淺色主題加深過的版本)
+const toneColor: Record<Tone, string> = {
+  ok: "var(--c-success)",
+  idle: "var(--c-text-muted)",
+  warning: "var(--c-warning)",
+  error: "var(--c-danger)",
+};
+const toneText: Record<Tone, string> = {
+  ok: "var(--c-success-text)",
+  idle: "var(--c-text-secondary)",
+  warning: "var(--c-warning-text)",
+  error: "var(--c-danger)",
+};
+const toneSoft: Record<Tone, string> = {
+  ok: "var(--c-success-soft)",
+  idle: "var(--c-bg-subtle)",
+  warning: "var(--c-warning-soft)",
+  error: "var(--c-danger-soft)",
+};
+
+const Wrap = styled.div`
+  position: relative;
+  display: inline-flex;
+  font-family: var(--font-ui);
+
+  & * {
+    font-family: inherit;
+  }
+`;
+
+const Trigger = styled.button<{ $tone: Tone; $open: boolean }>`
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--control-height);
+  padding: 0 var(--control-padding-x);
+  background: ${({ $tone, $open }) =>
+    $tone === "error" || $tone === "warning"
+      ? toneSoft[$tone]
+      : $open
+        ? "var(--c-header-accent-soft)"
+        : "var(--c-bg)"};
+  border: 1px solid
+    ${({ $tone, $open }) =>
+      $tone === "error" || $tone === "warning"
+        ? toneColor[$tone]
+        : $open
+          ? "var(--c-header-accent)"
+          : "var(--c-header-border)"};
+  color: ${({ $tone }) =>
+    $tone === "error" || $tone === "warning"
+      ? toneText[$tone]
+      : "var(--c-header-text)"};
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  .anticon {
+    font-size: var(--icon-size);
+  }
+
+  &:hover {
+    border-color: ${({ $tone }) =>
+      $tone === "error" || $tone === "warning"
+        ? toneColor[$tone]
+        : "var(--c-header-accent)"};
+    color: ${({ $tone }) =>
+      $tone === "error" || $tone === "warning"
+        ? toneText[$tone]
+        : "var(--c-header-accent)"};
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-header-accent);
+    outline-offset: 2px;
+  }
+`;
+
+const Dot = styled.span<{ $tone: Tone }>`
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${({ $tone }) => toneColor[$tone]};
+  /* 外圈一層同色淡光, 小點在深色主題上才看得出顏色 */
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, ${({ $tone }) => toneColor[$tone]} 18%, transparent);
+`;
+
+const CountChip = styled.span<{ $tone: Tone }>`
+  min-width: 16px;
+  padding: 2px 4px;
+  margin-right: -2px;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-align: center;
+  color: var(--c-on-accent);
+  background: ${({ $tone }) => toneColor[$tone]};
+`;
+
+const Panel = styled.div<{ $compact?: boolean }>`
+  position: absolute;
+  z-index: 1050;
+  top: calc(100% + 8px);
+  right: 0;
+  box-sizing: border-box;
+  /* 手機上整個面板要塞得進螢幕 */
+  width: min(340px, calc(100vw - 24px));
+  background: var(--c-bg);
+  background-image: var(--panel-sheen);
+  border: 1px solid var(--c-border-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  color: var(--c-text);
+  text-align: left;
+  cursor: default;
+
+  /* 手機版: 按鈕旁邊還有選單鍵, 靠按鈕右緣展開會超出螢幕左邊, 改成貼著 header 下緣左右各留 12px */
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      position: fixed;
+      top: calc(var(--header-height) + 6px);
+      left: 12px;
+      right: 12px;
+      width: auto;
+      max-width: 420px;
+      margin-left: auto;
+      max-height: calc(100vh - var(--header-height) - 24px);
+      overflow-y: auto;
+    `}
+`;
+
+const PanelHead = styled.div`
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--c-border);
+`;
+
+// 小的寬體英文眉標 + 一小段指示線 (精品主題是品牌紅), 跟首頁側欄標題同一套
+const Eyebrow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+
+  &::after {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: var(--nav-indicator);
+  }
+`;
+
+const HeadRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+const HeadTitle = styled.div`
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+`;
+
+const RoleMark = styled.span<{ $tone: Tone }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--font-xs);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: ${({ $tone }) => toneText[$tone]};
+`;
+
+const Body = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  /* 手機上整個 popover (含外框) 要塞得進螢幕 */
-  width: min(340px, calc(100vw - 64px));
+  gap: 14px;
+  padding: 14px 16px 16px;
+`;
+
+const Issues = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+const IssueRow = styled.div<{ $tone: Tone }>`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--c-text);
+  background: ${({ $tone }) => toneSoft[$tone]};
+  /* 左邊一條細色條, 不用整塊框 */
+  box-shadow: inset 2px 0 0 ${({ $tone }) => toneColor[$tone]};
+
+  .anticon {
+    flex-shrink: 0;
+    margin-top: 3px;
+    font-size: 12px;
+    color: ${({ $tone }) => toneColor[$tone]};
+  }
 `;
 
 const Section = styled.div`
@@ -29,15 +257,29 @@ const Section = styled.div`
   /* 兩區的標籤欄寬度固定, 值才會上下對齊 */
   grid-template-columns: 88px 1fr;
   column-gap: 12px;
-  row-gap: 4px;
-  font-size: 13px;
-  line-height: 20px;
+  row-gap: 7px;
+  font-size: 12px;
+  line-height: 18px;
 `;
 
 const SectionTitle = styled.div`
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+  font-size: var(--font-xs);
   font-weight: 600;
-  margin-bottom: 2px;
+  letter-spacing: 0.14em;
+  color: var(--c-text-secondary);
+
+  /* 標題後面一條髮絲線拉到底 */
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--c-border);
+  }
 `;
 
 const Label = styled.span`
@@ -45,20 +287,123 @@ const Label = styled.span`
   white-space: nowrap;
 `;
 
+const Value = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+`;
+
+const Mono = styled.span`
+  font-family: var(--font-num), ui-monospace, monospace !important;
+  font-size: 11px;
+  color: var(--c-text-muted);
+`;
+
+const RoleValue = styled.span`
+  font-weight: 600;
+  letter-spacing: 0.12em;
+`;
+
 const Actions = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-border);
 `;
 
-const RoleTag = styled(Tag)`
-  && {
-    margin: 0;
-    cursor: pointer;
-    font-weight: 600;
-    user-select: none;
+const btnBase = css`
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    opacity 0.15s;
+
+  .anticon {
+    font-size: 12px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-header-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
   }
 `;
+
+const ActionButton = styled.button<{ $variant: "primary" | "ghost" | "danger" }>`
+  ${btnBase}
+  ${({ $variant }) =>
+    $variant === "primary"
+      ? css`
+          background: var(--c-accent);
+          border: 1px solid var(--c-accent);
+          color: var(--c-on-accent);
+          &:hover:not(:disabled) {
+            background: var(--c-accent-hover);
+            border-color: var(--c-accent-hover);
+          }
+        `
+      : $variant === "danger"
+        ? css`
+            background: transparent;
+            border: 1px solid var(--c-danger);
+            color: var(--c-danger);
+            &:hover:not(:disabled) {
+              background: var(--c-danger-soft);
+            }
+          `
+        : css`
+            background: transparent;
+            border: 1px solid var(--c-border-strong);
+            color: var(--c-text);
+            &:hover:not(:disabled) {
+              border-color: var(--c-header-accent);
+              color: var(--c-header-accent);
+            }
+          `}
+`;
+
+/** 點面板以外的地方或按 Esc 就關起來 (同 Header 的使用者選單) */
+const useDismiss = (open: boolean, onClose: () => void) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+  return ref;
+};
 
 type Issue = { level: "error" | "warning"; text: string };
 
@@ -133,6 +478,8 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const queryClient = useQueryClient();
   const { data } = useHaStatus();
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const wrapRef = useDismiss(open, close);
   const { t } = useTranslation();
   const can = usePermission();
 
@@ -187,7 +534,9 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const showEcs = !!arb && (arb.self.ecs || arb.other.ecs);
 
   const tagLabel = data.roleKnown ? data.role : t("ha.role_unknown");
-  const tagColor = worst ?? (isMaster ? "success" : "processing");
+  // 標籤 / 色點: 有問題看最嚴重的, 沒問題時 MASTER 綠、BACKUP 中性灰
+  const roleTone: Tone = !data.roleKnown ? "warning" : isMaster ? "ok" : "idle";
+  const tagTone: Tone = worst ?? roleTone;
   const tagIcon = worst ? (
     <WarningOutlined />
   ) : isMaster ? (
@@ -196,9 +545,16 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
     <CloudServerOutlined />
   );
 
-  const ok = (text: string) => <Badge status="success" text={text} />;
-  const bad = (text: string) => <Badge status="error" text={text} />;
-  const unknown = <Badge status="default" text={t("ha.unknown")} />;
+  const status = (tone: Tone, text: string) => (
+    <Value>
+      <Dot $tone={tone} />
+      {text}
+    </Value>
+  );
+  const ok = (text: string) => status("ok", text);
+  const bad = (text: string) => status("error", text);
+  const idle = (text: string) => status("idle", text);
+  const unknown = idle(t("ha.unknown"));
 
   const confirmTakeOver = () => {
     setOpen(false);
@@ -250,103 +606,135 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
   };
 
   const panel = (
-    <Panel>
-      {issues.map((issue) => (
-        <Alert key={issue.text} type={issue.level} showIcon title={issue.text} />
-      ))}
+    <Panel $compact={compact} role="dialog" aria-label={t("ha.panel_title")}>
+      <PanelHead>
+        <Eyebrow>Redundancy</Eyebrow>
+        <HeadRow>
+          <HeadTitle>{t("ha.panel_title")}</HeadTitle>
+          <RoleMark $tone={roleTone}>
+            <Dot $tone={roleTone} />
+            {tagLabel}
+          </RoleMark>
+        </HeadRow>
+      </PanelHead>
 
-      <Section>
-        <SectionTitle>{t("ha.this_host")}</SectionTitle>
-        <Label>{t("ha.row_role")}</Label>
-        <span>{tagLabel}</span>
-        <Label>{t("ha.row_arbiter")}</Label>
-        {arb ? ok(t("ha.ok")) : bad(t("ha.unreachable"))}
-        <Label>VIP</Label>
-        {arb?.has_vip === undefined ? (
-          unknown
-        ) : (
-          <Badge
-            status={arb.has_vip ? "success" : "default"}
-            text={`${arb.has_vip ? t("ha.vip_here") : t("ha.vip_not_here")}${arb.vip ? ` (${arb.vip})` : ""}`}
-          />
+      <Body>
+        {issues.length > 0 && (
+          <Issues>
+            {issues.map((issue) => (
+              <IssueRow key={issue.text} $tone={issue.level}>
+                {issue.level === "error" ? (
+                  <ExclamationCircleFilled />
+                ) : (
+                  <WarningFilled />
+                )}
+                <span>{issue.text}</span>
+              </IssueRow>
+            ))}
+          </Issues>
         )}
-        {showEcs && (
-          <>
-            <Label>ECS</Label>
-            {arb?.self.ecs ? ok(t("ha.connected")) : <Badge status="default" text={t("ha.not_connected")} />}
-          </>
-        )}
-      </Section>
 
-      <Section>
-        <SectionTitle>{t("ha.peer_host")}</SectionTitle>
-        <Label>{t("ha.row_link")}</Label>
-        {!arb ? unknown : arb.other.ha ? ok(t("ha.ok")) : bad(t("ha.disconnected"))}
-        <Label>{t("ha.row_peer_fleet")}</Label>
-        {peerKnown ? (arb.other.fleet ? ok(t("ha.running")) : bad(t("ha.stopped"))) : unknown}
-        <Label>{t("ha.row_role")}</Label>
-        {peerKnown && arb.other.is_master !== undefined ? (
-          <span>{roleName(arb.other.is_master)}</span>
-        ) : (
-          unknown
-        )}
-      </Section>
-
-      {can("system.ha") && (
-        <Actions>
-          {isMaster ? (
-            <Button
-              danger
-              size="small"
-              disabled={!arb}
-              loading={takeOverMutation.isPending}
-              onClick={confirmRelease}
-            >
-              {t("ha.release")}
-            </Button>
+        <Section>
+          <SectionTitle>{t("ha.this_host")}</SectionTitle>
+          <Label>{t("ha.row_role")}</Label>
+          <Value>
+            <RoleValue>{tagLabel}</RoleValue>
+          </Value>
+          <Label>{t("ha.row_arbiter")}</Label>
+          {arb ? ok(t("ha.ok")) : bad(t("ha.unreachable"))}
+          <Label>VIP</Label>
+          {arb?.has_vip === undefined ? (
+            unknown
           ) : (
+            <Value>
+              <Dot $tone={arb.has_vip ? "ok" : "idle"} />
+              {arb.has_vip ? t("ha.vip_here") : t("ha.vip_not_here")}
+              {arb.vip && <Mono>{arb.vip}</Mono>}
+            </Value>
+          )}
+          {showEcs && (
             <>
-              <Button
-                type="primary"
-                size="small"
-                disabled={!arb}
-                loading={takeOverMutation.isPending}
-                onClick={confirmTakeOver}
-              >
-                {t("ha.take_over")}
-              </Button>
-              <Button
-                size="small"
-                icon={<SyncOutlined />}
-                loading={syncMutation.isPending}
-                onClick={confirmSync}
-              >
-                {t("ha.sync_from_master")}
-              </Button>
+              <Label>ECS</Label>
+              {arb?.self.ecs ? ok(t("ha.connected")) : idle(t("ha.not_connected"))}
             </>
           )}
-        </Actions>
-      )}
+        </Section>
+
+        <Section>
+          <SectionTitle>{t("ha.peer_host")}</SectionTitle>
+          <Label>{t("ha.row_link")}</Label>
+          {!arb ? unknown : arb.other.ha ? ok(t("ha.ok")) : bad(t("ha.disconnected"))}
+          <Label>{t("ha.row_peer_fleet")}</Label>
+          {peerKnown ? (arb.other.fleet ? ok(t("ha.running")) : bad(t("ha.stopped"))) : unknown}
+          <Label>{t("ha.row_role")}</Label>
+          {peerKnown && arb.other.is_master !== undefined ? (
+            <Value>
+              <RoleValue>{roleName(arb.other.is_master)}</RoleValue>
+            </Value>
+          ) : (
+            unknown
+          )}
+        </Section>
+
+        {can("system.ha") && (
+          <Actions>
+            {isMaster ? (
+              <ActionButton
+                type="button"
+                $variant="danger"
+                disabled={!arb || takeOverMutation.isPending}
+                onClick={confirmRelease}
+              >
+                {takeOverMutation.isPending && <SyncOutlined spin />}
+                {t("ha.release")}
+              </ActionButton>
+            ) : (
+              <>
+                <ActionButton
+                  type="button"
+                  $variant="primary"
+                  disabled={!arb || takeOverMutation.isPending}
+                  onClick={confirmTakeOver}
+                >
+                  {takeOverMutation.isPending ? <SyncOutlined spin /> : <CrownOutlined />}
+                  {t("ha.take_over")}
+                </ActionButton>
+                <ActionButton
+                  type="button"
+                  $variant="ghost"
+                  disabled={syncMutation.isPending}
+                  onClick={confirmSync}
+                >
+                  <SyncOutlined spin={syncMutation.isPending} />
+                  {t("ha.sync_from_master")}
+                </ActionButton>
+              </>
+            )}
+          </Actions>
+        )}
+      </Body>
     </Panel>
   );
 
   return (
-    <>
+    <Wrap ref={wrapRef}>
       {contextHolder}
-      <Popover
-        trigger="click"
-        placement={compact ? "bottom" : "bottomRight"}
+      <Trigger
+        type="button"
+        $tone={tagTone}
+        $open={open}
+        aria-label={tagLabel}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         title={t("ha.panel_title")}
-        content={panel}
-        open={open}
-        onOpenChange={setOpen}
+        onClick={() => setOpen((v) => !v)}
       >
-        <RoleTag color={tagColor} icon={tagIcon} aria-label={tagLabel}>
-          {compact ? (issues.length > 0 ? issues.length : null) : tagLabel}
-          {!compact && issues.length > 0 && ` · ${issues.length}`}
-        </RoleTag>
-      </Popover>
-    </>
+        {worst ? tagIcon : compact ? tagIcon : <Dot $tone={tagTone} />}
+        {!compact && tagLabel}
+        {issues.length > 0 && <CountChip $tone={tagTone}>{issues.length}</CountChip>}
+      </Trigger>
+      {open && panel}
+    </Wrap>
   );
 };
 
