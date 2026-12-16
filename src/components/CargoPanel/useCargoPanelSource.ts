@@ -176,17 +176,34 @@ export const useSaveCargo = (
  */
 export const useStorageMissions = (target: CargoPanelTarget | null) => {
   const isStorage = target?.type === "STORAGE";
+  // corning_7m: 電梯在任務中也鎖住
+  const isElevator = target?.type === "ELEVATOR";
   const { data } = useQuery({
-    queryKey: ["storage-missions", target?.locationId, target?.level ?? 0],
+    queryKey: [
+      "storage-missions",
+      target?.type,
+      target?.locationId,
+      target?.level ?? 0,
+    ],
     queryFn: async () => {
-      const res = await client.get<{ missionIds: string[] }>(
-        "/api/setting/storage-missions",
-        { params: { locationId: target?.locationId, level: target?.level ?? 0 } },
-      );
+      const res = isElevator
+        ? await client.get<{ missionIds: string[] }>(
+            "/api/peripherals/elevator-missions",
+            { params: { locationId: target?.locationId } },
+          )
+        : await client.get<{ missionIds: string[] }>(
+            "/api/setting/storage-missions",
+            {
+              params: {
+                locationId: target?.locationId,
+                level: target?.level ?? 0,
+              },
+            },
+          );
       return res.data.missionIds;
     },
-    enabled: isStorage,
+    enabled: isStorage || isElevator,
     refetchInterval: 2000,
   });
-  return isStorage ? (data ?? []) : [];
+  return isStorage || isElevator ? (data ?? []) : [];
 };

@@ -118,9 +118,12 @@ const CargoPanel: FC = () => {
         <Alert
           type="error"
           showIcon
-          title={t("cargo_panel.in_mission_locked", {
-            missions: missionIds.join(", "),
-          })}
+          title={t(
+            target.type === "ELEVATOR"
+              ? "cargo_panel.in_mission_locked_elevator"
+              : "cargo_panel.in_mission_locked",
+            { missions: missionIds.join(", ") },
+          )}
         />
       )}
       {source.booker && !inMission && (

@@ -2436,6 +2436,7 @@
     "elevator_manual": "手動模式",
     "elevator_running": "運行中",
     "elevator_signal": "有貨訊號",
+    "in_mission_locked_elevator": "任務 {{missions}} 執行中，這個電梯不能編輯貨物",
     "in_mission_locked": "任務 {{missions}} 執行中，這個儲位不能編輯貨物",
     "booked_warning": "已被 {{booker}} 預約，修改貨物可能影響進行中的任務",
     "disabled_hint": "此點位已停用，車輛不會來這裡取放貨",
