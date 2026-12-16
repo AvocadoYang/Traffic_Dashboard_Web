@@ -6,7 +6,11 @@ import { useTranslation } from "react-i18next";
 import styled from "styled-components";
 import CargoEditorDrawer, { CargoOrder } from "./CargoEditorDrawer";
 import { CargoPanelTarget } from "./state";
-import { useCargoPanelSource, useSaveCargo } from "./useCargoPanelSource";
+import {
+  useCargoPanelSource,
+  useSaveCargo,
+  useStorageMissions,
+} from "./useCargoPanelSource";
 
 const LevelPicker = styled.div`
   display: flex;
@@ -59,6 +63,8 @@ const CargoPanel: FC = () => {
   const [target, setTarget] = useAtom(CargoPanelTarget);
   const source = useCargoPanelSource(target);
   const save = useSaveCargo(target, source?.storageDbId);
+  const missionIds = useStorageMissions(target);
+  const inMission = missionIds.length > 0;
 
   const count = source?.cargo.length ?? 0;
   const yesNo = (value: boolean) => (value ? t("utils.yes") : t("utils.no"));
@@ -108,7 +114,16 @@ const CargoPanel: FC = () => {
         />
       )}
 
-      {source.booker && (
+      {inMission && (
+        <Alert
+          type="error"
+          showIcon
+          title={t("cargo_panel.in_mission_locked", {
+            missions: missionIds.join(", "),
+          })}
+        />
+      )}
+      {source.booker && !inMission && (
         <Alert
           type="warning"
           showIcon
@@ -141,7 +156,7 @@ const CargoPanel: FC = () => {
       order={target ? ORDER[target.type] : "none"}
       notices={notices}
       save={(cargo, knownCargoIds) => save.mutateAsync({ cargo, knownCargoIds })}
-      readOnly={!can("cargo.edit")}
+      readOnly={!can("cargo.edit") || inMission}
     />
   );
 };
