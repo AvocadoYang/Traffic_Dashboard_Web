@@ -109,7 +109,7 @@ const MarkPointModal: React.FC<{
         open={open}
         onCancel={onClose}
         onOk={savePoint}
-        confirmLoading={saveLocationMutation.isLoading}
+        confirmLoading={saveLocationMutation.isPending}
         title={t("amr_detail.mark_point")}
         okText={t("edit_location_panel.save")}
       >

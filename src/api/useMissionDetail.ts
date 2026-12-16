@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
+import type { DispatchDetail } from "@/components/MissionDetail/DispatchReasonDetail";
 
 export type MissionManualAction = {
   id: string;
@@ -28,6 +29,9 @@ export type MissionDetail = {
   batteryRateWhenStarted: number;
   totalDistanceTraveled: number;
   cancel_reason: number | null;
+  /** 舊任務 / 舊後端沒有 */
+  dispatch_reason?: number | null;
+  dispatch_detail?: DispatchDetail;
   info: string | null;
   message: string | null;
   manual_actions: MissionManualAction[];

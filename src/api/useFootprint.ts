@@ -1,4 +1,4 @@
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { useQuery } from "@tanstack/react-query";
 
@@ -6,18 +6,18 @@ const getFootprint = async () => {
   const { data } = await client.get<unknown>("api/setting/all-footprint");
 
   const schema = () =>
-    array(
-      object({
-        id: string().required(),
-        name: string().required(),
-        config_id: string().required(),
-        created_by: string().optional(),
-        footprint_points: string().required(),
-        height: string().required(),
-      }).required(),
-    ).required();
+    z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        config_id: z.string(),
+        created_by: z.string().optional(),
+        footprint_points: z.string(),
+        height: z.string(),
+      }),
+    );
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 export const useFootprint = () => {

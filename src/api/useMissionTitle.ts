@@ -1,40 +1,46 @@
 import { useQuery } from "@tanstack/react-query";
-import { InferType, array, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    name: string().required(),
-    mission_folder: object({
-      id: string().optional(),
-      name: string().optional(),
-    })
-      .optional()
-      .nullable(),
-    MissionTitleBridgeCategory: array(
-      object({
-        Category: object({
-          id: string().required(),
-          tagName: string().required(),
-          color: string().required(),
-        }).optional(),
-      })
-    ).required(),
-  }).required()
-);
+const schema = z
+  .array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      mission_folder: z
+        .object({
+          id: z.string().optional(),
+          name: z.string().optional(),
+        })
+        .nullable()
+        .prefault({}),
+      MissionTitleBridgeCategory: z.array(
+        z.object({
+          Category: z.object({
+            id: z.string(),
+            tagName: z.string(),
+            color: z.string(),
+          }),
+        }),
+      ),
+    }),
+  )
+  .optional();
 
 const getAllMissionTitle = async () => {
   const { data } = await client.get<unknown>("api/setting/all-mission-title");
 
-  const parsed = await schema.validate(data, { stripUnknown: true });
+  const parsed = await schema.parseAsync(data);
   return parsed;
 };
 
-export type MTType = InferType<typeof schema>;
+export type MTType = z.infer<typeof schema>;
 
 const useAllMissionTitles = () => {
-  return useQuery(["all-mission-title"], getAllMissionTitle);
+  return useQuery({
+    queryKey: ["all-mission-title"],
+    queryFn: getAllMissionTitle,
+  });
 };
 
 export default useAllMissionTitles;

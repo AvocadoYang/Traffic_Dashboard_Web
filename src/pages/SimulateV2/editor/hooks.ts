@@ -2,7 +2,7 @@ import { RefObject, useEffect, useMemo, useState } from "react";
 import { useAtomValue } from "jotai";
 import { getMapCanvas, mapImageModeAtom, resolveColors, themeAtom } from "@/theme";
 
-export function useElementSize(ref: RefObject<HTMLElement>) {
+export function useElementSize(ref: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const el = ref.current;

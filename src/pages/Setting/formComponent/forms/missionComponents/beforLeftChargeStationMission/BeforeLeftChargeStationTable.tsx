@@ -158,7 +158,7 @@ const AmrTag = styled.span`
 `;
 
 export const BeforeLeftChargeStationTable: FC = () => {
-  const { data, isLoading, refetch } = useBLCS();
+  const { data, isPending: isLoading, refetch } = useBLCS();
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
 

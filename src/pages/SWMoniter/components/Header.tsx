@@ -1,7 +1,7 @@
 import { Flex, Layout } from "antd"
 const { Header } = Layout;
 import { RollbackOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import ClockComponent from "./ClockComponent";
 //rgb(33, 33, 34)
 const PageHeader = () => {

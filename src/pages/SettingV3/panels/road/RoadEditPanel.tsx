@@ -127,7 +127,7 @@ const RoadEditPanel: FC<Props> = ({ roadPanelForm }) => {
         </Form>
 
         <Toolbar>
-          <SolidButton onClick={save} disabled={saveMutation.isLoading}>
+          <SolidButton onClick={save} disabled={saveMutation.isPending}>
             <SaveOutlined />
             {t("edit_road_panel.add")}
           </SolidButton>

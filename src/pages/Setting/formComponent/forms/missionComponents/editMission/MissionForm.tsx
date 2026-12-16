@@ -44,20 +44,18 @@ const MissionForm: FC<{
   const currentMapId = useAtomValue(currentMapIdAtom);
   const { t } = useTranslation();
 
-  const editMutation = useMutation(
-    (editValue: MissionListType) =>
+  const editMutation = useMutation({
+    mutationFn: (editValue: MissionListType) =>
       client.post("api/setting/update-mission-title", editValue),
-    {
-      onSuccess: async () => {
-        await queryClient.refetchQueries({
-          queryKey: ["all-mission-title-detail"],
-        });
-        await queryClient.refetchQueries({ queryKey: ["all-mission-title"] });
-        setOpenMissionModel(false);
-        messageApi.success(t("utils.success"));
-      },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({
+        queryKey: ["all-mission-title-detail"],
+      });
+      await queryClient.refetchQueries({ queryKey: ["all-mission-title"] });
+      setOpenMissionModel(false);
+      messageApi.success(t("utils.success"));
     },
-  );
+  });
 
   useEffect(() => {
     if (!mission) return;

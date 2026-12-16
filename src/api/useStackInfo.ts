@@ -1,28 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import { InferType, array, object, string, number, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  name: string().nullable(), // use string().nullable() for nullable strings
-  description: string().nullable(),
-  disable: boolean(),
-  locationId: string().required(), // locationId is required
-  cargo: array(), // Use array() for empty arrays
-  status: number(),
-  stackDBId: string(),
-  loadMissionId: string().nullable(),
-  offloadMissionId: string().nullable(),
-  booker: string().nullable(),
-  occupier: string().nullable(),
-  loadPriority: number().required(),
-  offloadPriority: number().required(),
-}).optional();
+const schema = z.object({
+  name: z.string().nullish(), // use string().nullable() for nullable strings
+  description: z.string().nullish(),
+  disable: z.boolean().optional(),
+  locationId: z.string(), // locationId is required
+  cargo: z.array(z.unknown()).optional(), // Use array() for empty arrays
+  status: z.number().optional(),
+  stackDBId: z.string().optional(),
+  loadMissionId: z.string().nullish(),
+  offloadMissionId: z.string().nullish(),
+  booker: z.string().nullish(),
+  occupier: z.string().nullish(),
+  loadPriority: z.number(),
+  offloadPriority: z.number(),
+});
 
 const getData = async (locationId: string) => {
   const { data } = await client.get<unknown>(
     `api/setting/stack-info?locationId=${locationId}`,
   );
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result;
 };
 

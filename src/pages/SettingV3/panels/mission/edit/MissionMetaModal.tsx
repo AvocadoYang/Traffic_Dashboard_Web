@@ -166,7 +166,7 @@ const MissionMetaModal: FC<Props> = ({
       }
       onCancel={onClose}
       onOk={submit}
-      confirmLoading={addMutation.isLoading || editMutation.isLoading}
+      confirmLoading={addMutation.isPending || editMutation.isPending}
       okText={missionId ? t("utils.save") : t("utils.add")}
       cancelText={t("utils.cancel")}
       destroyOnHidden

@@ -11,8 +11,8 @@ const DETECT_RADIUS = 2;
 
 // 控制「路徑提示」開啟時，游標移動附近路徑浮出 tooltip
 const useRoadHoverTooltip = (
-  mapRef: RefObject<HTMLDivElement>,
-  mapImageRef: RefObject<HTMLImageElement>,
+  mapRef: RefObject<HTMLDivElement | null>,
+  mapImageRef: RefObject<HTMLImageElement | null>,
   scale: number,
 ) => {
   const showRoadTooltip = useAtomValue(isShowRoadTooltip);

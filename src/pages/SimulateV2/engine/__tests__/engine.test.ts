@@ -133,7 +133,7 @@ describe("4. 同樣的輸入和種子, 結果一模一樣", () => {
     const a = runSimulation(input);
     const b = runSimulation(input);
     expect(JSON.stringify(strip(a))).toEqual(JSON.stringify(strip(b)));
-    expect(Buffer.from(a.trace!.pose.buffer).equals(Buffer.from(b.trace!.pose.buffer))).toBe(true);
+    expect(new Uint8Array(a.trace!.pose.buffer)).toEqual(new Uint8Array(b.trace!.pose.buffer));
     const c = runSimulation({ ...input, run: { ...input.run, seed: 2 } });
     expect(JSON.stringify(strip(c))).not.toEqual(JSON.stringify(strip(a)));
   }, 30_000);

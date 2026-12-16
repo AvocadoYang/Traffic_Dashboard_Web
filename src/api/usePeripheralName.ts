@@ -1,30 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    peripheralNameId: string().required(),
-    locationId: string().required(),
-    name: string().optional().nullable(),
-    description: string().optional().nullable(),
-    quantity: number().optional().nullable(),
-    group: array(
-      object({
-        id: string().optional().nullable(),
-        name: string().optional().nullable(),
-      }),
-    )
-      .optional()
-      .nullable(),
-    type: string().required(),
-    level: number().optional().nullable(),
-  }).required(),
-);
+const schema = z
+  .array(
+    z.object({
+      peripheralNameId: z.string(),
+      locationId: z.string(),
+      name: z.string().nullish(),
+      description: z.string().nullish(),
+      quantity: z.number().nullish(),
+      group: z
+        .array(
+          z
+            .object({
+              id: z.string().nullish(),
+              name: z.string().nullish(),
+            })
+            .prefault({}),
+        )
+        .nullish(),
+      type: z.string(),
+      level: z.number().nullish(),
+    }),
+  )
+  .optional();
 
 const getData = async () => {
   const { data } = await client.get<unknown>("api/peripherals/name-and-type");
-  const parsed = await schema.validate(data, { stripUnknown: true });
+  const parsed = await schema.parseAsync(data);
   return parsed;
 };
 

@@ -7,7 +7,7 @@ import StationMissionPanel, { StationMissionRow } from "./StationMissionPanel";
 /** 離開充電站強制任務: 車從充電站出站時, 先跑這個任務再做原本的任務 */
 const BeforeLeftChargeStationPanel: FC = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isFetching, refetch } = useBLCS();
+  const { data, isPending: isLoading, isFetching, refetch } = useBLCS();
   const missionOptions = useNormalMissionOptions();
 
   return (

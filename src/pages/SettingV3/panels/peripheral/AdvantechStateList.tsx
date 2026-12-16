@@ -199,7 +199,7 @@ const AdvantechStateList: FC<Props> = ({ group, onChanged }) => {
                   <GhostButton
                     type="button"
                     onClick={() => move(i, -1)}
-                    disabled={i === 0 || reorderMutation.isLoading}
+                    disabled={i === 0 || reorderMutation.isPending}
                     aria-label="up"
                   >
                     <ArrowUpOutlined />
@@ -208,7 +208,7 @@ const AdvantechStateList: FC<Props> = ({ group, onChanged }) => {
                     type="button"
                     onClick={() => move(i, 1)}
                     disabled={
-                      i === states.length - 1 || reorderMutation.isLoading
+                      i === states.length - 1 || reorderMutation.isPending
                     }
                     aria-label="down"
                   >

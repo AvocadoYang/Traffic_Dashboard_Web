@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { array, number, object, string } from "yup";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { z } from "zod";
 import client from "./axiosClient";
 
 export interface MirSound {
@@ -12,32 +12,34 @@ export interface MirSound {
   volume: number;
 }
 
-const schema = array(
-  object({
-    guid: string().required(),
-    name: string().optional().default(""),
-    url: string().optional().default(""),
-    length: string().optional().default(""),
-    volume: number().optional().default(0),
-  }).required(),
-).required();
+const schema = z.array(
+  z.object({
+    guid: z.string(),
+    name: z.string().optional().default(""),
+    url: z.string().optional().default(""),
+    length: z.string().optional().default(""),
+    volume: z.number().optional().default(0),
+  }),
+);
 
 const getMirSounds = async (amrId: string) => {
   const { data } = await client.get<unknown>("api/setting/mir-sounds", {
     params: { amrId },
   });
-  const result = await schema.validate(data, { stripUnknown: true });
+  const result = await schema.parseAsync(data);
   return result as MirSound[];
 };
 
 // 跟 useMirIoModules 同一套:車上的音檔清單隨時會被上傳/刪除，所以不留快取，
 // staleTime 0，由呼叫端在下拉打開時 refetch。
 const useMirSounds = (amrId?: string, enabled = true) => {
-  return useQuery(["mir-sounds", amrId], () => getMirSounds(amrId ?? ""), {
+  return useQuery({
+    queryKey: ["mir-sounds", amrId],
+    queryFn: () => getMirSounds(amrId ?? ""),
     enabled: !!amrId && enabled,
     retry: false,
     staleTime: 0,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
   });
 };
 

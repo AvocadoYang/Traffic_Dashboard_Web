@@ -2,9 +2,9 @@ import { filter, from, fromEventPattern, share, switchMap } from "rxjs";
 import { isDefined } from "ts-extras";
 import { io } from "./socketConnect";
 import { useState, useEffect } from "react";
-import { ValidationError, string } from "yup";
+import { z } from "zod";
 
-const schema = string().required();
+const schema = z.string();
 
 const getC$ = fromEventPattern(
   (next) => {
@@ -17,13 +17,11 @@ const getC$ = fromEventPattern(
 ).pipe(
   switchMap((msg) =>
     from(
-      schema
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
-          console.error(err.message);
-          console.error("script mismatch: ", err.value);
-          return undefined;
-        }),
+      schema.parseAsync(msg).catch((err: z.ZodError) => {
+        console.error(err.message);
+        console.error("script mismatch: ", err.issues);
+        return undefined;
+      }),
     ),
   ),
   filter(isDefined),

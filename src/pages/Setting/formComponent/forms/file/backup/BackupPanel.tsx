@@ -129,7 +129,7 @@ const BackupPanel: FC<{
     },
   ];
 
-  if (restoreMutation.isLoading) return <GlobalLoading />;
+  if (restoreMutation.isPending) return <GlobalLoading />;
   return (
     <>
       {contextHolder}
@@ -144,7 +144,7 @@ const BackupPanel: FC<{
             <Button
               icon={<PlusOutlined />}
               onClick={() => handleBackup()}
-              loading={backupMutation.isLoading}
+              loading={backupMutation.isPending}
               color="primary"
               variant="filled"
             >

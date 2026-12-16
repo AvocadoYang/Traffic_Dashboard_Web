@@ -125,7 +125,7 @@ const MissionTaskView: FC<Props> = ({
           {isForkMission && (
             <SolidButton
               onClick={() => addTaskMutation.mutate()}
-              disabled={addTaskMutation.isLoading}
+              disabled={addTaskMutation.isPending}
             >
               <PlusOutlined />
               {t("mission.mission_list.create_mission")}

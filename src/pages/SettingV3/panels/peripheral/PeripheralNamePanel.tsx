@@ -81,7 +81,7 @@ const PeripheralNamePanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, error, refetch } =
+  const { data, isPending: isLoading, isFetching, error, refetch } =
     useCorningPeripheralFormat(null);
   const { data: groups } = usePeripheralGroup();
 
@@ -247,7 +247,7 @@ const PeripheralNamePanel: FC = () => {
             cancelText={t("utils.cancel")}
             onConfirm={() => syncMutation.mutate()}
           >
-            <GhostButton disabled={syncMutation.isLoading}>
+            <GhostButton disabled={syncMutation.isPending}>
               <CloudSyncOutlined />
               {t("setting_v2.peripheral.sync_corning")}
             </GhostButton>
@@ -309,7 +309,7 @@ const PeripheralNamePanel: FC = () => {
         title={`${t("utils.edit")} — ${editing?.id ?? ""}`}
         onCancel={() => setEditing(null)}
         onOk={submit}
-        confirmLoading={updateMutation.isLoading}
+        confirmLoading={updateMutation.isPending}
         okText={t("peripheral_name_table.save")}
         cancelText={t("peripheral_name_table.cancel")}
         width={560}

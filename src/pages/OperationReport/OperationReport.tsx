@@ -316,7 +316,7 @@ const OperationReport: FC = () => {
                 <Button
                   icon={<DownloadOutlined />}
                   onClick={() => exportMutation.mutate()}
-                  loading={exportMutation.isLoading}
+                  loading={exportMutation.isPending}
                   disabled={!data}
                 >
                   {t("report.export")}

@@ -143,7 +143,7 @@ const MirMissionEditorContent: FC<Props> = ({ missionId, robotValue }) => {
   const currentMapId = useAtomValue(currentMapIdAtom);
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { data, isLoading } = useTaskMir(missionId);
+  const { data, isPending: isLoading } = useTaskMir(missionId);
   const includeOptions = useIncludeMissionOptions(missionId, robotValue);
   const { names } = useMirOptions();
 
@@ -696,11 +696,11 @@ const MirMissionEditorContent: FC<Props> = ({ missionId, robotValue }) => {
       <Toolbar>
         <SolidButton
           type="button"
-          disabled={saveMutation.isLoading}
+          disabled={saveMutation.isPending}
           onClick={() => saveMutation.mutate()}
         >
           <SaveOutlined />
-          {saveMutation.isLoading ? t("utils.loading") : t("utils.save")}
+          {saveMutation.isPending ? t("utils.loading") : t("utils.save")}
         </SolidButton>
         <CountNote>{`${topLevel.length} ACTIONS`}</CountNote>
         {dirty ? <CountNote>{t("setting_v2.mir.unsaved")}</CountNote> : null}

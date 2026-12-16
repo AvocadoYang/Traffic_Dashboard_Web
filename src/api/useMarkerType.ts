@@ -1,4 +1,4 @@
-import { array, boolean, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { useQuery } from "@tanstack/react-query";
 

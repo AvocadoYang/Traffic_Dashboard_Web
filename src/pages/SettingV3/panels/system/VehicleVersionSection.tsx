@@ -165,7 +165,7 @@ const VehicleVersionSection: FC = () => {
         />
         <SolidButton
           onClick={() => saveMin.mutate(minDraft === NONE ? null : minDraft)}
-          disabled={saveMin.isLoading || minDraft === (data?.min?.version ?? NONE)}
+          disabled={saveMin.isPending || minDraft === (data?.min?.version ?? NONE)}
         >
           {t("vehicle_version.save")}
         </SolidButton>

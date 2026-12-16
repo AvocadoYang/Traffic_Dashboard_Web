@@ -9,14 +9,7 @@ import {
 import { isDefined } from "ts-extras";
 import { io } from "./socketConnect";
 import { useState, useEffect } from "react";
-import {
-  object,
-  ValidationError,
-  boolean,
-  array,
-  string,
-  InferType,
-} from "yup";
+import { z } from "zod";
 import { MissionPriority } from "@/types/mission";
 import { deepEqual } from "@/utils/deepEqual";
 
@@ -46,7 +39,7 @@ const getC$ = fromEventPattern(
   },
   (next) => {
     io.off("cycle-mission", next);
-  }
+  },
 ).pipe(share());
 
 export const useCycleMission = () => {
@@ -54,11 +47,7 @@ export const useCycleMission = () => {
 
   useEffect(() => {
     const scriptStatus = getC$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr)
-        )
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((data) => {
         setCycleData(data as Cycle[]);
       });

@@ -1,27 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
-import { InferType, array, object, string, number, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema =
-  object({
-     locationId: string().required(),
-  name: string().optional().nullable(),
-  description: string().optional().nullable(),
-  group: string().optional().nullable(),
-  disable: boolean().required(),
-  booker: string().optional().nullable(),
-  occupier: string().optional().nullable(),
-  currentStatus: object({
-    
-  }).optional().nullable(),
-  ip: string().optional().nullable(),
-  port: number().required()
-  }).optional()
-
+const schema = z.object({
+  locationId: z.string(),
+  name: z.string().nullish(),
+  description: z.string().nullish(),
+  group: z.string().nullish(),
+  disable: z.boolean(),
+  booker: z.string().nullish(),
+  occupier: z.string().nullish(),
+  currentStatus: z.object({}).nullable().prefault({}),
+  ip: z.string().nullish(),
+  port: z.number(),
+});
 
 const getData = async (locationId: string) => {
-  const { data } = await client.get<unknown>(`api/peripherals/update-charge-station-config?locationId=${locationId}`);
-  const result = await schema.validate(data, { stripUnknown: true });
+  const { data } = await client.get<unknown>(
+    `api/peripherals/update-charge-station-config?locationId=${locationId}`,
+  );
+  const result = await schema.parseAsync(data);
   return result;
 };
 
@@ -31,6 +29,6 @@ const useChargeStationConfig = (locationId: string) => {
     queryFn: () => getData(locationId),
   });
 };
-export type ChargeMissionType = InferType<typeof schema>;
+export type ChargeMissionType = z.infer<typeof schema>;
 
 export default useChargeStationConfig;

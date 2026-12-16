@@ -41,7 +41,7 @@ const SoundPanel: FC = () => {
   const { t } = useTranslation();
   const isNarrow = useIsNarrow();
 
-  const { data = [], isLoading } = useSound();
+  const { data = [], isPending: isLoading } = useSound();
 
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);

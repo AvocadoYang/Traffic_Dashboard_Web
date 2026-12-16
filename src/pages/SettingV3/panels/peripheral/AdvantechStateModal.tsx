@@ -380,7 +380,7 @@ const AdvantechStateModal: FC<Props> = ({
       }
       onCancel={onClose}
       onOk={submit}
-      confirmLoading={saveMutation.isLoading}
+      confirmLoading={saveMutation.isPending}
       okText={t("utils.save")}
       cancelText={t("utils.cancel")}
       width={720}
@@ -398,7 +398,7 @@ const AdvantechStateModal: FC<Props> = ({
                 danger
                 icon={<DeleteOutlined />}
                 style={{ float: "left" }}
-                loading={deleteMutation.isLoading}
+                loading={deleteMutation.isPending}
               >
                 {t("utils.delete")}
               </Button>

@@ -214,7 +214,7 @@ const ShelfTable: FC<{
   const { data: yaw } = useYaw();
   const setCStyle = useSetAtom(cargoStyle);
   const setShelfSelectedStyle = useSetAtom(shelfSelectedStyleLocationId);
-  const { data: shelfDataSource, isLoading: isLoadingShelf } = useShelf();
+  const { data: shelfDataSource, isPending: isLoadingShelf } = useShelf();
 
   const { t } = useTranslation();
   const searchInput = useRef<InputRef>(null);

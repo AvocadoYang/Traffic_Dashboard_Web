@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { atom, useAtomValue } from "jotai";
 import { getToken } from "@/utils/session";
 import client from "./axiosClient";
@@ -44,7 +44,7 @@ export const useSiteChat = () => {
     queryKey: [...CHAT_KEY, limit],
     queryFn: async () => (await client.get<ChatData>(CHAT_API, { params: { limit } })).data,
     enabled: !!getToken(),
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
     // 平常靠 socket 的 chat-updated, 這裡是 socket 斷掉時的備援
     refetchInterval: 60_000,
     retry: false,

@@ -1,6 +1,6 @@
 import { FC } from "react";
 import { Button, Result, Spin } from "antd";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import useUiConfig from "@/api/useUiConfig";
 import SimulateV2 from "./SimulateV2";

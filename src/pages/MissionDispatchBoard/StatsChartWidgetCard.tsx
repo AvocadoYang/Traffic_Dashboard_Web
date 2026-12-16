@@ -95,7 +95,7 @@ const StatsChartWidgetCard: FC<{
 }> = ({ widget, editMode, onEdit, onDelete, onResizeEnd }) => {
   const { t } = useTranslation();
   const metric = widget.chartConfig?.metric;
-  const { data: result, isLoading } = useDispatchWidgetStats(
+  const { data: result, isPending: isLoading } = useDispatchWidgetStats(
     widget.chartConfig ?? undefined,
   );
 
@@ -170,8 +170,8 @@ const StatsChartWidgetCard: FC<{
               cx="50%"
               cy="50%"
               outerRadius="70%"
-              label={({ label, percent }) =>
-                `${label} ${((percent ?? 0) * 100).toFixed(0)}%`
+              label={({ name, percent }) =>
+                `${name} ${((percent ?? 0) * 100).toFixed(0)}%`
               }
             >
               {series.map((entry, index) => (
@@ -181,7 +181,7 @@ const StatsChartWidgetCard: FC<{
                 />
               ))}
             </Pie>
-            <Tooltip formatter={(value: number) => `${value} ${result.unit}`} />
+            <Tooltip formatter={(value) => `${value} ${result.unit}`} />
             <Legend />
           </PieChart>
         </ResponsiveContainer>
@@ -201,7 +201,7 @@ const StatsChartWidgetCard: FC<{
               fontSize={11}
               width={80}
             />
-            <Tooltip formatter={(value: number) => `${value} ${result.unit}`} />
+            <Tooltip formatter={(value) => `${value} ${result.unit}`} />
             <Bar dataKey="value" fill={SEQUENTIAL_BLUE} radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -219,7 +219,7 @@ const StatsChartWidgetCard: FC<{
             fontSize={11}
           />
           <YAxis stroke={CHART_TEXT_SECONDARY} fontSize={11} />
-          <Tooltip formatter={(value: number) => `${value} ${result.unit}`} />
+          <Tooltip formatter={(value) => `${value} ${result.unit}`} />
           <Line
             type="monotone"
             dataKey="value"

@@ -192,7 +192,7 @@ const SyncDataPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={submit}
-            disabled={!amrId || !syncType || submitMutation.isLoading}
+            disabled={!amrId || !syncType || submitMutation.isPending}
           >
             <SendOutlined />
             {t("utils.submit")}

@@ -9,9 +9,9 @@ const DRAG_THRESHOLD = 4;
  * 才不會影響其他用 getBoundingClientRect 反推 rviz 座標的邏輯。
  */
 const useDragPan = (
-  mapWrapRef: RefObject<HTMLDivElement>,
-  mapRef: RefObject<HTMLDivElement>,
-  mapImageRef: RefObject<HTMLImageElement>,
+  mapWrapRef: RefObject<HTMLDivElement | null>,
+  mapRef: RefObject<HTMLDivElement | null>,
+  mapImageRef: RefObject<HTMLImageElement | null>,
   enabled = true,
 ) => {
   useEffect(() => {

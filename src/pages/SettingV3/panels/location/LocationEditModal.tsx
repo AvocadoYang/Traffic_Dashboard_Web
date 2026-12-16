@@ -171,7 +171,7 @@ const LocationEditModal: FC<Props> = ({ location, onClose }) => {
         title={`${t("utils.edit")} — ${location?.locationId ?? ""}`}
         onCancel={onClose}
         onOk={submitEdit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

@@ -21,7 +21,7 @@ export type LocationPointMenuTarget = {
 type Props = {
   target: LocationPointMenuTarget | null;
   onClose: () => void;
-  wrapRef: RefObject<HTMLDivElement>;
+  wrapRef: RefObject<HTMLDivElement | null>;
 };
 
 const LocationPointMenu: FC<Props> = ({ target, onClose, wrapRef }) => {

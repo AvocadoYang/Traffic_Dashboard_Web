@@ -313,7 +313,7 @@ const StandbyDemandPanel: FC = () => {
               setDirty(true);
             }}
           />
-          <SolidButton onClick={() => save.mutate()} disabled={!dirty || save.isLoading}>
+          <SolidButton onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
             {t("standby_demand.save")}
           </SolidButton>
           {dirty && <Hint style={{ margin: 0 }}>{t("standby_demand.unsaved")}</Hint>}

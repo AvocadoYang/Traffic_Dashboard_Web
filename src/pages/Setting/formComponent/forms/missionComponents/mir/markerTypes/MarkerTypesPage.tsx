@@ -28,7 +28,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import client from "@/api/axiosClient";
 import { ErrorResponse } from "@/utils/globalType";
 import { errorHandler } from "@/utils/utils";
-import F from "lodash/fp/F";
 import { useMarkerType } from "@/api/useMarkerType";
 import { useTranslation } from "react-i18next";
 

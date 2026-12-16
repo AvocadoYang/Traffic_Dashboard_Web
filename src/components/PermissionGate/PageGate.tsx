@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import { Button, Result } from "antd";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/Header";

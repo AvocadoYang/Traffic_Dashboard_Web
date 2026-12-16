@@ -86,7 +86,7 @@ import {
 const TransferRulePanel: FC = () => {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
-  const { data: config, isLoading, isFetching, refetch } = useTransferConfig();
+  const { data: config, isPending: isLoading, isFetching, refetch } = useTransferConfig();
 
   if (isLoading || !config) return <Skeleton active />;
 
@@ -309,7 +309,7 @@ const RuntimeSection: FC<{ config: TransferConfig; messageApi: MessageInstance }
                   <Toolbar>
                     {canRun && (
                       <SolidButton
-                        disabled={act.isLoading}
+                        disabled={act.isPending}
                         onClick={() => act.mutate({ id: r.ruleId, action: "run" })}
                       >
                         <PlayCircleOutlined />
@@ -318,7 +318,7 @@ const RuntimeSection: FC<{ config: TransferConfig; messageApi: MessageInstance }
                     )}
                     {r.job && (
                       <DangerButton
-                        disabled={act.isLoading}
+                        disabled={act.isPending}
                         onClick={() => act.mutate({ id: r.ruleId, action: "stop" })}
                       >
                         <PauseCircleOutlined />
@@ -581,7 +581,7 @@ const RuleSection: FC<{
         title={editing ? t("transfer_rules.edit_rule") : t("transfer_rules.add_rule")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={640}

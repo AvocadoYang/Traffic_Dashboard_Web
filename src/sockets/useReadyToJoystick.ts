@@ -7,7 +7,7 @@ import {
   distinctUntilChanged,
   tap,
 } from "rxjs";
-import { boolean, object, string, ValidationError } from "yup";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 import { isDefined } from "ts-extras";
 import { io } from "./socketConnect";
@@ -21,12 +21,12 @@ export type ReadyToJoystick = {
   joystick_owner_session_id?: string | null;
 };
 
-const schema = object({
-  amrId: string().required(),
-  joystick_available: boolean().required(),
-  status_text: string().optional(),
-  unavailable_reason: string().nullable().optional(),
-  joystick_owner_session_id: string().nullable().optional(),
+const schema = z.object({
+  amrId: z.string(),
+  joystick_available: z.boolean(),
+  status_text: z.string().optional(),
+  unavailable_reason: z.string().nullish(),
+  joystick_owner_session_id: z.string().nullish(),
 });
 
 const isSameStatus = (a: ReadyToJoystick, b: ReadyToJoystick) =>
@@ -46,13 +46,11 @@ const readyToJoystick$ = fromEventPattern(
 ).pipe(
   concatMap((msg) =>
     from(
-      schema
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
-          console.error(err.message);
-          console.error("ready-to-joystick socket schema mismatch: ", err.value);
-          return undefined;
-        }),
+      schema.parseAsync(msg).catch((err: z.ZodError) => {
+        console.error(err.message);
+        console.error("ready-to-joystick socket schema mismatch: ", err.issues);
+        return undefined;
+      }),
     ),
   ),
   filter(isDefined),

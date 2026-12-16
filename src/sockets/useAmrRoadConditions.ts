@@ -1,4 +1,4 @@
-import { string, object } from "yup";
+import { z } from "zod";
 import {
   fromEventPattern,
   share,
@@ -18,10 +18,10 @@ export type Info = {
 };
 
 const schema = () =>
-  object({
-    amrId: string().required(),
-    status: string().defined(),
-  }).required();
+  z.looseObject({
+    amrId: z.string(),
+    status: z.string(),
+  });
 
 const getRoadConditions$ = fromEventPattern(
   (next) => {
@@ -30,12 +30,12 @@ const getRoadConditions$ = fromEventPattern(
   },
   (next) => {
     io.off("road-conditions", next);
-  }
+  },
 ).pipe(
   map((roadConditions) => {
-    return schema().validateSync(roadConditions);
+    return schema().parse(roadConditions);
   }),
-  share()
+  share(),
 );
 
 const useRoadConditions = (amrId: string) => {
@@ -50,7 +50,7 @@ const useRoadConditions = (amrId: string) => {
         map((data) => data.status),
         distinctUntilChanged((pre, cur) => {
           return cur === pre;
-        })
+        }),
       )
       .subscribe((roadConditions) => {
         setRoadConditions(roadConditions);

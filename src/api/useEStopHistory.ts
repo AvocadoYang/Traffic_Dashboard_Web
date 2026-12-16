@@ -69,24 +69,37 @@ export const useIncidentReplay = (id: string | null) =>
       const res = await client.get<IncidentReplay | { pendingMs: number }>("api/amr/emergency-stop-replay", { params: { id } });
       return res.status === 202 ? { pending: (res.data as { pendingMs: number }).pendingMs } : { replay: res.data as IncidentReplay };
     },
-    refetchInterval: (data) => (data && "pending" in data ? Math.max(1000, data.pending + 500) : false),
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data && "pending" in data ? Math.max(1000, data.pending + 500) : false;
+    },
   });
 
 /**
  * emergency-stop 歷史 (新到舊)。沒給 date 時是後端記憶體裡最近的紀錄 (每 3 秒更新),
  * 給 date (YYYY-MM-DD) 時讀那天的檔案, 不需要輪詢。
+ * 紀錄頁的共用篩選給 start / end (ISO) 時讀區間內每天的檔案, 讀檔比較重, 10 秒更新一次。
  */
-const useEStopHistory = (opts: { amrId?: string; date?: string; limit?: number }) => {
-  const { amrId, date, limit = 200 } = opts;
+const useEStopHistory = (opts: {
+  amrId?: string;
+  date?: string;
+  limit?: number;
+  start?: string;
+  end?: string;
+  /** 逗號分隔 */
+  amrIds?: string;
+  q?: string;
+}) => {
+  const { amrId, date, limit = 200, start, end, amrIds, q } = opts;
   return useQuery({
-    queryKey: ["estop-history", amrId ?? "", date ?? "", limit],
+    queryKey: ["estop-history", amrId ?? "", date ?? "", limit, start, end, amrIds, q],
     queryFn: async () => {
       const { data } = await client.get<EStopRecord[]>("api/amr/emergency-stop-history", {
-        params: { amrId, date, limit },
+        params: { amrId, date, limit, start, end, amrIds, q },
       });
       return data;
     },
-    refetchInterval: date ? false : 3000,
+    refetchInterval: date ? false : start || end ? 10000 : 3000,
   });
 };
 

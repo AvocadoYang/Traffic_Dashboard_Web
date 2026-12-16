@@ -1,30 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, number, InferType, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  total: number().required(),
-  payload: array(
-    object({
-      id: string().required(),
-      name: string().optional().nullable(),
-      description: string().optional().nullable(),
-      group: string().optional().nullable(),
-      status: number().required(),
-      quantity: number().required(),
-      peripheralNameDBId: string().required(),
-      level: number().required(),
-    }).optional()
-  ),
-}).required();
+const schema = z.object({
+  total: z.number(),
+  payload: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string().nullish(),
+        description: z.string().nullish(),
+        group: z.string().nullish(),
+        status: z.number(),
+        quantity: z.number(),
+        peripheralNameDBId: z.string(),
+        level: z.number(),
+      }),
+    )
+    .optional(),
+});
 
 const getData = async (peripheralType: string | null) => {
   const { data } = await client.get<unknown>("api/peripherals/corning-format", {
     params: peripheralType ? { peripheralType } : {},
   });
-  const validatedData = await schema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 

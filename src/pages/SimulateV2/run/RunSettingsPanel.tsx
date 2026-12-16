@@ -282,7 +282,7 @@ const RunSettingsPanel: FC = () => {
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {[...errors, ...warnings].map((x, i) => (
               <IssueItem key={i} style={{ color: x.level === "error" ? "var(--c-danger)" : "var(--c-text-secondary)" }} data-level={x.level}>
-                {t(`sim_v2.check.${x.code}`, x.params)}{" "}
+                {t(`sim_v2.check.${x.code}`, x.params ?? {})}{" "}
                 <Button type="link" size="small" onClick={() => goFix(x)}>
                   {t(x.nodeIds?.length || x.pathIds?.length ? "sim_v2.run.show" : `sim_v2.run.go_${x.tab}`)}
                 </Button>

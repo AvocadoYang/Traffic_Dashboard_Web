@@ -284,7 +284,7 @@ const AmrMissionBindingPanel: FC<Props> = ({
         </Form>
 
         <Toolbar>
-          <SolidButton onClick={submit} disabled={addMutation.isLoading}>
+          <SolidButton onClick={submit} disabled={addMutation.isPending}>
             <PlusOutlined />
             {t("utils.add")}
           </SolidButton>

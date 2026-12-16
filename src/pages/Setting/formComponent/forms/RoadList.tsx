@@ -826,7 +826,7 @@ const RoadList: React.FC<{
         <IndustrialButton
           className="danger"
           onClick={deleteMultiItem}
-          loading={deleteMultiRoadMutation.isLoading}
+          loading={deleteMultiRoadMutation.isPending}
           disabled={selectedRowKeys.length === 0}
         >
           {t("utils.delete")}

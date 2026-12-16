@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, lazy, mixed, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 import { StatsChartConfig } from "./useMissionDispatchBoard";
 
@@ -29,33 +29,30 @@ export interface StatsTableResult {
 
 export type StatsChartResult = StatsSeriesResult | StatsTableResult;
 
-const seriesResultSchema = object({
-  chartType: mixed<StatsSeriesChartType>()
-    .oneOf(["pie", "bar", "line"])
-    .required(),
-  unit: string().required(),
-  data: array(
-    object({
-      label: string().required(),
-      value: number().required(),
-    }).required(),
-  ).required(),
-}).required();
+const seriesResultSchema = z.looseObject({
+  chartType: z.enum(["pie", "bar", "line"]),
+  unit: z.string(),
+  data: z.array(
+    z.looseObject({
+      label: z.string(),
+      value: z.number(),
+    }),
+  ),
+});
 
-const tableResultSchema = object({
-  chartType: mixed<"table">().oneOf(["table"]).required(),
-  columns: array(
-    object({
-      key: string().required(),
-      label: string().required(),
-    }).required(),
-  ).required(),
-  rows: array(object().required()).required(),
-}).required();
+const tableResultSchema = z.looseObject({
+  chartType: z.enum(["table"]),
+  columns: z.array(
+    z.looseObject({
+      key: z.string(),
+      label: z.string(),
+    }),
+  ),
+  rows: z.array(z.looseObject({}).prefault({})),
+});
 
-const resultSchema = lazy((value: { chartType?: string }) =>
-  value?.chartType === "table" ? tableResultSchema : seriesResultSchema,
-);
+// 表格的 chartType 一定是 "table", 其他都當圖表
+const resultSchema = z.union([tableResultSchema, seriesResultSchema]);
 
 const getDispatchWidgetStats = async (config: StatsChartConfig) => {
   const { data } = await client.get<unknown>(
@@ -71,7 +68,7 @@ const getDispatchWidgetStats = async (config: StatsChartConfig) => {
       },
     },
   );
-  return (await resultSchema.validate(data)) as StatsChartResult;
+  return (await resultSchema.parseAsync(data)) as StatsChartResult;
 };
 
 // 統計圖不需要跟即時任務資料一樣秒更新，一分鐘刷新一次就夠,也比較不會

@@ -1,27 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = array(
-  object({
-    id: string().required(),
-    group_name: string().required(),
-    isUsing: boolean().optional(),
-    active_map_id: string().optional().nullable(),
-    maps: array(
-      object({
-        id: string().optional(),
-        fileName: string().optional(),
-      }),
-    ).optional(),
-  }).optional(),
-);
+const schema = z
+  .array(
+    z.object({
+      id: z.string(),
+      group_name: z.string(),
+      isUsing: z.boolean().optional(),
+      active_map_id: z.string().nullish(),
+      maps: z
+        .array(
+          z
+            .object({
+              id: z.string().optional(),
+              fileName: z.string().optional(),
+            })
+            .prefault({}),
+        )
+        .optional(),
+    }),
+  )
+  .optional();
 
 const getData = async () => {
   const { data } = await client.get<unknown>("api/setting/map-group");
-  const validatedData = await schema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 

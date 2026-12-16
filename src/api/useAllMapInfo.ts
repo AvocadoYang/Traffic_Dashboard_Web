@@ -1,41 +1,41 @@
 import { useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
-import { array, object, string, boolean, number } from "yup";
+import { z } from "zod";
 
-const schema = object({
-  allMap: array(
-    object({
-      id: string().required(),
-      isUsing: boolean().required(),
-      fileName: string().required(),
-      imagePath: string().required(),
-      mapOriginX: number().required(),
-      mapOriginY: number().required(),
-      mapWidth: number().required(),
-      mapHeight: number().required(),
-      scale: number().required(),
-      scrollX: number().required(),
-      scrollY: number().required(),
-      floor: number().required(),
-      resolution: number().optional(),
-      map_group_id: string().optional().nullable(),
-      group: object({
-        id: string().required(),
-        group_name: string().required(),
-        isUsing: boolean().optional(),
-        active_map_id: string().optional().nullable(),
-      })
-        .optional()
+const schema = z.looseObject({
+  allMap: z.array(
+    z.looseObject({
+      id: z.string(),
+      isUsing: z.boolean(),
+      fileName: z.string(),
+      imagePath: z.string(),
+      mapOriginX: z.number(),
+      mapOriginY: z.number(),
+      mapWidth: z.number(),
+      mapHeight: z.number(),
+      scale: z.number(),
+      scrollX: z.number(),
+      scrollY: z.number(),
+      floor: z.number(),
+      resolution: z.number().optional(),
+      map_group_id: z.string().nullish(),
+      group: z
+        .looseObject({
+          id: z.string(),
+          group_name: z.string(),
+          isUsing: z.boolean().optional(),
+          active_map_id: z.string().nullish(),
+        })
         .nullable(),
     }),
-  ).required(),
-  systemFilePath: string().required(),
-}).required();
+  ),
+  systemFilePath: z.string(),
+});
 
 const getAllMapInfo = async () => {
   const { data } = await client.get<unknown>("api/setting/get-allMapData");
   const validateData = await schema
-    .validate(data)
+    .parseAsync(data)
     .catch(() => console.log("useAllMapInfo error"));
   return validateData;
 };

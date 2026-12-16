@@ -2,7 +2,7 @@ import { FC } from "react";
 import { Button, Tooltip } from "antd";
 import { AimOutlined } from "@ant-design/icons";
 import { useSetAtom } from "jotai";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   focusLocationRequest,

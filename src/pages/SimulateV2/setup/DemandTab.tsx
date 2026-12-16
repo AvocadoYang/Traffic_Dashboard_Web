@@ -136,7 +136,7 @@ const DemandTab: FC = () => {
           <span style={{ whiteSpace: "nowrap" }}>
             {i + 1}
             {list.length > 0 && (
-              <Tooltip title={list.map((x) => t(`sim_v2.check.${x.code}`, x.params)).join("\n")}>
+              <Tooltip title={list.map((x) => t(`sim_v2.check.${x.code}`, x.params ?? {})).join("\n")}>
                 <ExclamationCircleFilled style={{ marginLeft: 6, color: errors.length ? "var(--c-danger)" : "var(--c-warning)" }} data-testid="simv2-demand-issue" />
               </Tooltip>
             )}

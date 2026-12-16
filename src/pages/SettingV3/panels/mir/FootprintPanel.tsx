@@ -77,7 +77,7 @@ const FootprintPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data = [], isLoading, isFetching, refetch } = useFootprint();
+  const { data = [], isPending: isLoading, isFetching, refetch } = useFootprint();
 
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -338,7 +338,7 @@ const FootprintPanel: FC = () => {
           form.resetFields();
         }}
         onOk={submitCreate}
-        confirmLoading={createMutation.isLoading}
+        confirmLoading={createMutation.isPending}
         okText={t("utils.confirm")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

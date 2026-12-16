@@ -463,7 +463,7 @@ const WebViewV2 = () => {
                     <SaveViewBtn
                       icon={<PushpinOutlined />}
                       aria-label={t("profile.prefs.save_view")}
-                      loading={saveProfile.isLoading}
+                      loading={saveProfile.isPending}
                       onClick={saveCurrentView}
                     />
                   </Tooltip>

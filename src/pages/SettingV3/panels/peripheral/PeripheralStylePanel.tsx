@@ -54,7 +54,7 @@ const PeripheralStylePanel: FC = () => {
   const [isEditStation, setIsEditStation] = useAtom(IsEditPeripheralStyle);
 
   const [filterType, setFilterType] = useState<string | null>(null);
-  const { data, isLoading, isFetching, refetch } =
+  const { data, isPending: isLoading, isFetching, refetch } =
     usePeripheralStyle(filterType);
 
   const [search, setSearch] = useState("");

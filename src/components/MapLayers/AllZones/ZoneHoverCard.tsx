@@ -308,7 +308,7 @@ const ZoneHoverCard: FC<{
 }> = ({ info, open, toggling, onToggleEnabled, onEdit }) => {
   const { t } = useTranslation();
   const setZoneForbidden = useSetAtom(showZoneForbidden);
-  const { data: occupants, isLoading } = useZoneOccupants(open);
+  const { data: occupants, isPending: isLoading } = useZoneOccupants(open);
   const linked = useLinkedZones(info);
 
   const { category, tagSetting } = info;

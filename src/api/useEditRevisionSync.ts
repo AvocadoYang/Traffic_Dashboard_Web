@@ -1,19 +1,19 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { InferType, number, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  bootId: string().required(),
-  map: number().required(),
-  mission: number().required(),
-}).required();
+const schema = z.object({
+  bootId: z.string(),
+  map: z.number(),
+  mission: z.number(),
+});
 
-type EditRevision = InferType<typeof schema>;
+type EditRevision = z.infer<typeof schema>;
 
 const getEditRevision = async () => {
   const { data } = await client.get<unknown>("api/setting/edit-revision");
-  return schema.validate(data, { stripUnknown: true });
+  return schema.parseAsync(data);
 };
 
 /** 地圖 (點位、路徑、區域) 被改過時要重讀的資料 */
@@ -50,7 +50,7 @@ const useEditRevisionSync = () => {
     queryKey: ["edit-revision"],
     queryFn: getEditRevision,
     retry: false,
-    refetchInterval: (_data, query) =>
+    refetchInterval: (query) =>
       query.state.status === "error" ? POLL_AFTER_ERROR_MS : POLL_MS,
   });
 

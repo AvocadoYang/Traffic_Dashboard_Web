@@ -732,7 +732,7 @@ const ChargePanel: FC<{
           onCancel={handleCancel}
           okText={t("utils.save")}
           cancelText={t("utils.cancel")}
-          confirmLoading={saveMutation.isLoading}
+          confirmLoading={saveMutation.isPending}
         >
           <ChargeForm form={form} selectKey={selectKey} />
         </IndustrialModal>

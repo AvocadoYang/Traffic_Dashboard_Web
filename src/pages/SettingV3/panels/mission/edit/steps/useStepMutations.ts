@@ -107,11 +107,11 @@ const useStepMutations = (missionId: string, messageApi: MessageInstance) => {
     setExtendNext,
     /** 有任何一個請求還在跑,就把清單鎖住不讓再拖 */
     busy:
-      reorder.isLoading ||
-      remove.isLoading ||
-      copy.isLoading ||
-      setDisabled.isLoading ||
-      setExtendNext.isLoading,
+      reorder.isPending ||
+      remove.isPending ||
+      copy.isPending ||
+      setDisabled.isPending ||
+      setExtendNext.isPending,
   };
 };
 

@@ -218,7 +218,7 @@ const FavoritesTab: FC = () => {
 
 const MyMissions: FC = () => {
   const { t } = useTranslation();
-  const { data, isLoading } = useMyMissions();
+  const { data, isPending: isLoading } = useMyMissions();
   const columns: TableColumnsType<MyMission> = [
     {
       title: t("profile.my_missions.time"),

@@ -422,7 +422,7 @@ const BucketCharts: FC<{ vehicle: BatteryVehicle; bucket: "hour" | "day" }> = ({
             <XAxis dataKey="label" tick={false} height={4} />
             <YAxis tick={AXIS_TICK} width={Y_WIDTH} unit="%" />
             <Tooltip
-              formatter={(value: number, name: string) => [`${value}%`, name]}
+              formatter={(value, name) => [`${value}%`, String(name)]}
               labelStyle={{ color: CHART_TEXT_SECONDARY }}
             />
             <Legend formatter={legendText} itemSorter={legendOrder(["consumed", "charged"])} />
@@ -450,7 +450,7 @@ const BucketCharts: FC<{ vehicle: BatteryVehicle; bucket: "hour" | "day" }> = ({
             <XAxis dataKey="label" tick={AXIS_TICK} minTickGap={16} />
             <YAxis tick={AXIS_TICK} width={Y_WIDTH} tickFormatter={formatKm} />
             <Tooltip
-              formatter={(value: number, _name: string, item) => [
+              formatter={(value, _name, item) => [
                 `${value} km · ${t("report.battery.missions_count", {
                   count: (item?.payload as { missions: number })?.missions ?? 0,
                 })}`,

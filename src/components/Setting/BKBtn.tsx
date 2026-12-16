@@ -194,7 +194,7 @@ const MetricLabel = styled(Text)`
 // --- 2. Main Component ---
 
 const BKBtn = () => {
-  const { data, refetch, isLoading: isBackupListLoading } = useBackup();
+  const { data, refetch, isPending: isBackupListLoading } = useBackup();
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -341,7 +341,7 @@ const BKBtn = () => {
           <IndustrialButton
             className="backup-btn"
             onClick={handleBackup}
-            loading={editMutation.isLoading}
+            loading={editMutation.isPending}
             icon={<CloudUploadOutlined />}
           >
             {t("backup.create_new")}
@@ -358,7 +358,7 @@ const BKBtn = () => {
           <Table
             columns={backupColumns as []}
             dataSource={data?.backups || []}
-            loading={isBackupListLoading || editMutation.isLoading}
+            loading={isBackupListLoading || editMutation.isPending}
             rowKey="file"
             pagination={false}
             size="small"

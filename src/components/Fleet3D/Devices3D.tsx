@@ -112,13 +112,45 @@ const GATE_STATUS_TEXT = {
   [Lift_Gate_Status.System_Error]: "fleet3d.gate.system_error",
 } as const;
 
-const Devices3D: FC<{ placements: DevicePlacement[] }> = ({ placements }) => {
+/**
+ * 回放用: 貨物不是現在的 socket 資料, 而是那一刻放在各點位上的貨。
+ * entriesAt: 那一刻在這個點位 (貨架要指定層, 0 起算) 上的貨; onPick: 點到點位時 (取代開貨物面板)
+ */
+export type CargoHistory = {
+  entriesAt: (type: CargoPanelTarget["type"], locationId: string, level?: number) => unknown[];
+  onPick: (target: CargoPanelTarget) => void;
+};
+
+const Devices3D: FC<{ placements: DevicePlacement[]; history?: CargoHistory }> = ({ placements, history }) => {
   const { t } = useTranslation();
   const palletGeometry = usePalletGeometry();
-  const shelves = useCargoInfo();
-  const stacks = useStackSocket();
-  const conveyors = useConveyorSocket();
-  const elevators = useElevatorSocket();
+  const liveShelves = useCargoInfo();
+  const liveStacks = useStackSocket();
+  const liveConveyors = useConveyorSocket();
+  const liveElevators = useElevatorSocket();
+  // 回放: 設備的結構 (層數、高度) 用現在的, 貨換成那一刻的
+  const withCargo = <T extends object>(live: Record<string, T> | undefined, type: CargoPanelTarget["type"]) =>
+    history && live
+      ? (Object.fromEntries(Object.entries(live).map(([id, info]) => [id, { ...info, cargo: history.entriesAt(type, id) }])) as unknown as Record<string, T>)
+      : live;
+  const shelves = useMemo(
+    () =>
+      history && liveShelves
+        ? (Object.fromEntries(
+            Object.entries(liveShelves).map(([id, info]) => [
+              id,
+              {
+                ...info,
+                layer: Object.fromEntries(Object.entries(info.layer ?? {}).map(([lv, l]) => [lv, { ...l, cargo: history.entriesAt("STORAGE", id, Number(lv)) }])),
+              },
+            ]),
+          ) as unknown as typeof liveShelves)
+        : liveShelves,
+    [history, liveShelves],
+  );
+  const stacks = useMemo(() => withCargo(liveStacks, "STACK"), [history, liveStacks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const conveyors = useMemo(() => withCargo(liveConveyors, "CONVEYOR"), [history, liveConveyors]); // eslint-disable-line react-hooks/exhaustive-deps
+  const elevators = useMemo(() => withCargo(liveElevators, "ELEVATOR"), [history, liveElevators]); // eslint-disable-line react-hooks/exhaustive-deps
   const chargers = useChargeStationSocket();
   const gates = useLiftGateSocket();
   const packages = usePackageSocket();
@@ -239,7 +271,7 @@ const Devices3D: FC<{ placements: DevicePlacement[] }> = ({ placements }) => {
           if (!hit || isDrag(e) || yieldsTo("device", e.intersections)) return;
           e.stopPropagation();
           if (mode) choose(hit);
-          else if (hit.target) openCargoPanel(hit.target);
+          else if (hit.target) (history ? history.onPick : openCargoPanel)(hit.target);
           else if (hit.charger) openCharger(hit.charger);
         }}
         onPointerMove={(e) => {

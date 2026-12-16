@@ -229,7 +229,7 @@ const StatusPanel: FC<{ locId: string | null }> = ({ locId }) => {
         }) as string[]);
   // 這座站暫時不能用的情況, 提醒對車子的影響
   const showImpact = ALERT_TYPE[verdict] === "error" || verdict === "bar_unknown";
-  const pending = testMutation.isLoading;
+  const pending = testMutation.isPending;
 
   return (
     <>

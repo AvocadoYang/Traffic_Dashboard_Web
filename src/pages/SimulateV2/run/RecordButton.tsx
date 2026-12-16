@@ -23,7 +23,7 @@ const elapsedText = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padSt
 const RecordButton: FC<{
   outcome: RunOutcome;
   /** 錄這個區塊裡的畫布 */
-  containerRef: RefObject<HTMLElement>;
+  containerRef: RefObject<HTMLElement | null>;
   background: string;
   is3d: boolean;
   /** 影片左下角的圖例 (熱點模式沒有) */

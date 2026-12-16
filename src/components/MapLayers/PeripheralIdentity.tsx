@@ -87,8 +87,8 @@ const PeripheralIdentity: FC<{
   besideClose?: boolean;
 }> = ({ locationId, besideClose = true }) => {
   const { t } = useTranslation();
-  const { data: names, isLoading: namesLoading } = usePeripheralName();
-  const { data: groups, isLoading: groupsLoading } = usePeripheralGroup();
+  const { data: names, isPending: namesLoading } = usePeripheralName();
+  const { data: groups, isPending: groupsLoading } = usePeripheralGroup();
   const loading = namesLoading || groupsLoading;
 
   // 以「設備群組表」那支 API 的成員名單為準(使用者就是在那裡編輯的),

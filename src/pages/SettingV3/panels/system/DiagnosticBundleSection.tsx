@@ -1,8 +1,7 @@
-import { FC, useState } from "react";
-import { Select, message } from "antd";
+import { FC, useSyncExternalStore } from "react";
+import { Alert, Radio, Select } from "antd";
 import { DownloadOutlined, MedicineBoxOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import client from "@/api/axiosClient";
 import {
   Section,
   SectionTitle,
@@ -12,61 +11,40 @@ import {
   Field,
   FieldLabel,
 } from "@/pages/SettingV3/ui/primitives";
-
-
-/** 錯誤回應因為 responseType 是 blob 會變成 Blob, 要先讀出文字才看得到後端的訊息 */
-const errorMessageOf = async (e: any): Promise<string | undefined> => {
-  const data = e?.response?.data;
-  try {
-    if (data instanceof Blob) return JSON.parse(await data.text())?.message;
-    return data?.message;
-  } catch {
-    return undefined;
-  }
-};
+import {
+  BundleMode,
+  downloadDiagnosticBundle,
+  getSnapshot,
+  setHours,
+  setMode,
+  subscribe,
+} from "./diagnosticBundleDownload";
+import DiagnosticBundleProgress from "./DiagnosticBundleProgress";
+import DiagnosticBundlePicker from "./DiagnosticBundlePicker";
+import DiagnosticBundleEstimate from "./DiagnosticBundleEstimate";
+import useDiagnosticEstimate from "./useDiagnosticEstimate";
 
 /**
  * 診斷包: 後端把 log、任務、告警、斷線、設定變更紀錄、版本與健康狀況打包成 zip。
+ * 快速下載全部收 (預設); 自選內容可以依問題類型勾選。
  * 用 POST (要登入, 也要有系統設定的修改權限, 下載會留在設定變更紀錄)。
  */
 const DiagnosticBundleSection: FC = () => {
   const { t } = useTranslation();
-  const [messageApi, contextHolder] = message.useMessage();
-  const [hours, setHours] = useState(24);
-  const [busy, setBusy] = useState(false);
-
-  const download = async () => {
-    setBusy(true);
-    const hide = messageApi.loading(t("diagnostic_bundle.preparing"), 0);
-    try {
-      const res = await client.post(
-        "api/setting/diagnostic-bundle",
-        { hours },
-        // 打包大的 log 可能超過預設逾時
-        { responseType: "blob", timeout: 0 },
-      );
-      const disposition: string = res.headers["content-disposition"] ?? "";
-      const name =
-        /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? "diagnostic.zip";
-      const url = URL.createObjectURL(res.data as Blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name;
-      link.click();
-      URL.revokeObjectURL(url);
-      void messageApi.success(t("diagnostic_bundle.done"));
-    } catch (e) {
-      const text = await errorMessageOf(e);
-      void messageApi.error(text || t("diagnostic_bundle.failed"));
-    } finally {
-      hide();
-      setBusy(false);
-    }
-  };
+  const { busy, hours, mode, selection, progress } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+  );
+  const custom = mode === "custom";
+  const estimate = useDiagnosticEstimate(
+    hours,
+    custom ? selection.logs : undefined,
+  );
+  const nothingPicked =
+    custom && selection.logs.length === 0 && selection.db.length === 0;
 
   return (
     <Section data-testid="diagnostic-bundle-section">
-      {contextHolder}
       <SectionTitle>
         <MedicineBoxOutlined />
         {t("diagnostic_bundle.title")}
@@ -91,16 +69,51 @@ const DiagnosticBundleSection: FC = () => {
         />
       </Field>
 
+      <Radio.Group
+        value={mode}
+        disabled={busy}
+        onChange={(e) => setMode(e.target.value as BundleMode)}
+        data-testid="diagnostic-mode"
+        options={[
+          { value: "quick", label: t("diagnostic_bundle.mode_quick") },
+          { value: "custom", label: t("diagnostic_bundle.mode_custom") },
+        ]}
+      />
+
+      {custom && (
+        <DiagnosticBundlePicker
+          selection={selection}
+          estimate={estimate.data}
+          disabled={busy}
+        />
+      )}
+
+      <DiagnosticBundleEstimate
+        estimate={estimate.data}
+        failed={estimate.isError}
+        custom={custom}
+      />
+
+      {nothingPicked && (
+        <Alert
+          type="info"
+          showIcon
+          message={t("diagnostic_bundle.nothing_picked")}
+        />
+      )}
+
       <Toolbar>
         <SolidButton
-          onClick={() => void download()}
-          disabled={busy}
+          onClick={() => void downloadDiagnosticBundle()}
+          disabled={busy || nothingPicked}
           data-testid="diagnostic-download"
         >
           <DownloadOutlined />
           {t("diagnostic_bundle.download")}
         </SolidButton>
       </Toolbar>
+
+      {busy && <DiagnosticBundleProgress progress={progress} />}
     </Section>
   );
 };

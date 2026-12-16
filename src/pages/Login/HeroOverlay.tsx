@@ -207,7 +207,7 @@ const Progress = styled.div`
   }
 `;
 
-const HeroOverlay: React.FC<{ video: React.RefObject<HTMLVideoElement>; hidden?: boolean }> = ({ video, hidden = false }) => {
+const HeroOverlay: React.FC<{ video: React.RefObject<HTMLVideoElement | null>; hidden?: boolean }> = ({ video, hidden = false }) => {
   const { t } = useTranslation();
   // 章節的 key 是組出來的, i18next 的型別推不出來
   const tk = (key: string, opts?: Record<string, unknown>) => t(key as Parameters<typeof t>[0], opts as never) as unknown as string;
@@ -289,7 +289,9 @@ const HeroOverlay: React.FC<{ video: React.RefObject<HTMLVideoElement>; hidden?:
             aria-label={tk("login.hero.goto", { n: k + 1, name: tk(`login.hero.${c.chapter}.title`) })}
           >
             <span className="track">
-              <span className="fill" ref={(el) => (fills.current[k] = el)} />
+              <span className="fill" ref={(el) => {
+                fills.current[k] = el;
+              }} />
             </span>
             <em>{pad(k + 1)}</em>
           </button>

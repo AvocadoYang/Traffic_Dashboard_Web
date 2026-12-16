@@ -257,21 +257,19 @@ const EditMissionPanel: FC<{
   );
 
   // Mission Mutations
-  const addMutation = useMutation(
-    (newMission: MissionListType) =>
+  const addMutation = useMutation({
+    mutationFn: (newMission: MissionListType) =>
       client.post("api/setting/add-mission-title", newMission),
-    {
-      onSuccess: async () => {
-        await queryClient.refetchQueries({
-          queryKey: ["all-mission-title-detail"],
-        });
-        messageApi.success(t("utils.success"));
-      },
-      onError: () => {
-        messageApi.error(t("utils.error"));
-      },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({
+        queryKey: ["all-mission-title-detail"],
+      });
+      messageApi.success(t("utils.success"));
     },
-  );
+    onError: () => {
+      messageApi.error(t("utils.error"));
+    },
+  });
 
   const refetchData = async () => {
     setLoadingTitle(true);

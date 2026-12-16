@@ -18,8 +18,8 @@ import useMap from "@/api/useMap";
  * 觸發時機: 底圖載入完成(進站 / 換地圖), 以及工具列的「地圖置中」按鈕。
  */
 const useCenterMap = (
-  mapWrapRef: RefObject<HTMLDivElement>,
-  mapImageRef: RefObject<HTMLImageElement>,
+  mapWrapRef: RefObject<HTMLDivElement | null>,
+  mapImageRef: RefObject<HTMLImageElement | null>,
 ) => {
   const cm = useAtomValue(centerMap);
   const { data } = useMap();

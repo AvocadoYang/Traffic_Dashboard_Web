@@ -27,8 +27,8 @@ import {
 type Props = {
   scale: number;
   /** 設定頁才給: 有這兩個 ref 且地圖標註面板開著, 標註才能點選、拖曳、新增 */
-  mapRef?: RefObject<HTMLDivElement>;
-  mapImageRef?: RefObject<HTMLImageElement>;
+  mapRef?: RefObject<HTMLDivElement | null>;
+  mapImageRef?: RefObject<HTMLImageElement | null>;
 };
 
 type DragMode = "move" | "resize" | "rotate";

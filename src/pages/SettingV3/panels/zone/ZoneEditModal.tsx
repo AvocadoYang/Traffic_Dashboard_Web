@@ -171,7 +171,7 @@ const ZoneEditModal: FC<Props> = ({ zone, onClose }) => {
         title={`${t("utils.edit")} — ${zone?.name ?? ""}`}
         onCancel={onClose}
         onOk={submitEdit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

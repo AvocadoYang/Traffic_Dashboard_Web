@@ -13,7 +13,7 @@ const IncidentReplay3D = lazy(() => import("@/components/Fleet3D/IncidentReplay3
  */
 const IncidentReplayModal: FC<{ id: string | null; amrId?: string; onClose: () => void }> = ({ id, amrId, onClose }) => {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useIncidentReplay(id);
+  const { data, isPending: isLoading, isError } = useIncidentReplay(id);
   const center = (node: React.ReactNode) => <div style={{ display: "grid", placeItems: "center", height: "100%" }}>{node}</div>;
   return (
     <Modal

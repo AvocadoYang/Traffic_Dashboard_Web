@@ -7,9 +7,9 @@ import { RefObject, useEffect } from "react";
 import { debounceTime, fromEvent, map, throttleTime } from "rxjs";
 
 const useDetectLoc = (
-    mapRef: RefObject<HTMLDivElement>,
-    mapWrapRef: RefObject<HTMLDivElement>,
-    mapImageRef: RefObject<HTMLImageElement>,
+    mapRef: RefObject<HTMLDivElement | null>,
+    mapWrapRef: RefObject<HTMLDivElement | null>,
+    mapImageRef: RefObject<HTMLImageElement | null>,
     scale: number,
 ) => {
      const showLocationToolTip = useAtomValue(isShowLocationTooltip);

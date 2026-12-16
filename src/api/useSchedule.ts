@@ -1,27 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, boolean, object, string } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
 const getSchedule = async () => {
   const { data } = await client.get<unknown>("api/setting/all-schedule");
 
   const schema = () =>
-    array(
-      object({
-        id: string().required(),
-        active: boolean().required(),
-        amrId: array(string().required()).required(),
-        schedule: string().required(),
-        missionId: string().required(),
-        missionName: string().required(),
-      }).required(),
-    ).optional();
+    z
+      .array(
+        z.object({
+          id: z.string(),
+          active: z.boolean(),
+          amrId: z.array(z.string()),
+          schedule: z.string(),
+          missionId: z.string(),
+          missionName: z.string(),
+        }),
+      )
+      .optional();
 
-  return schema().validate(data, { stripUnknown: true });
+  return schema().parseAsync(data);
 };
 
 const useSchedule = () => {
-  return useQuery(["all-schedule"], {
+  return useQuery({
+    queryKey: ["all-schedule"],
     queryFn: () => {
       return getSchedule();
     },

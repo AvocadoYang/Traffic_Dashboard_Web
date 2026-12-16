@@ -822,7 +822,7 @@ const AllLocationTable: React.FC<{
             className="delete-btn"
             onClick={() => deleteMultiItem()}
             icon={<DeleteTwoTone twoToneColor="#ff4d4f" />}
-            loading={deleteMultiLocationMutation.isLoading}
+            loading={deleteMultiLocationMutation.isPending}
             disabled={selectedRowKeys.length === 0}
           >
             {t("utils.delete")} ({selectedRowKeys.length})

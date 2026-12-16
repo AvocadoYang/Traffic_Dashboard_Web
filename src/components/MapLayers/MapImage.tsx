@@ -14,7 +14,7 @@ import {
 
 const MapImage = forwardRef<HTMLImageElement>((_props, ref) => {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useMap();
+  const { data, isPending: isLoading, isError } = useMap();
 
   // 底圖跟著主題:顯示時用濾鏡把白換成主題的底色、黑換成線條色,原檔不動。
   // 選「原圖」或是灰階主題時 matrix 是 null,連濾鏡都不掛,跟以前一模一樣。

@@ -82,7 +82,7 @@ const AmrConfigPanel: FC = () => {
   const [form] = Form.useForm();
   const [replaceForm] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useAMRsample();
+  const { data, isPending: isLoading, isFetching, refetch } = useAMRsample();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   /** 刪除車種時後端回報有任務還在用,這裡存那些任務,非空就跳出改派 Modal */
@@ -402,14 +402,14 @@ const AmrConfigPanel: FC = () => {
             pending={pendingModel}
             onPending={setPendingModel}
             onRemoveUploaded={() => editingId && removeModelMutation.mutate(editingId)}
-            removing={removeModelMutation.isLoading}
+            removing={removeModelMutation.isPending}
           />
         </Form>
 
         <Toolbar>
           <SolidButton
             onClick={submit}
-            disabled={createMutation.isLoading || editMutation.isLoading}
+            disabled={createMutation.isPending || editMutation.isPending}
           >
             {editingId ? <SaveOutlined /> : <PlusOutlined />}
             {editingId ? t("utils.save") : t("utils.add")}
@@ -498,7 +498,7 @@ const AmrConfigPanel: FC = () => {
         title={t("utils.delete")}
         onCancel={closeReplace}
         onOk={submitReplace}
-        confirmLoading={continueDeleteMutation.isLoading}
+        confirmLoading={continueDeleteMutation.isPending}
         okText={t("utils.confirm")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

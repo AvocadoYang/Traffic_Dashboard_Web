@@ -143,7 +143,7 @@ const BlindTable: FC = () => {
   const [, setOpen] = useAtom(EBLM);
   const [searchText, setSearchText] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
-  const { data, isLoading, refetch } = useBlindMission();
+  const { data, isPending: isLoading, refetch } = useBlindMission();
 
   const deleteMutation = useMutation({
     mutationFn: (payload: { id: string }) => {

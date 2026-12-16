@@ -361,7 +361,7 @@ const MapAnnotationPanel: FC = () => {
 
         {draft ? (
           <Toolbar>
-            <SolidButton onClick={save} disabled={saveMutation.isLoading}>
+            <SolidButton onClick={save} disabled={saveMutation.isPending}>
               <SaveOutlined />
               {t("utils.save")}
             </SolidButton>
@@ -373,7 +373,7 @@ const MapAnnotationPanel: FC = () => {
                 title={t("map_annotation.delete_confirm")}
                 onConfirm={() => deleteMutation.mutate(draft.id as string)}
               >
-                <DangerButton disabled={deleteMutation.isLoading}>
+                <DangerButton disabled={deleteMutation.isPending}>
                   <DeleteOutlined />
                   {t("utils.delete")}
                 </DangerButton>

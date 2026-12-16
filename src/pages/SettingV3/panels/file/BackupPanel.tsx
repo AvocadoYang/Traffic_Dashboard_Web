@@ -44,7 +44,7 @@ const BackupPanel: FC = () => {
   const { t } = useTranslation();
   const isNarrow = useIsNarrow();
   const [messageApi, contextHolder] = message.useMessage();
-  const { data, isLoading, isFetching, refetch } = useVersion();
+  const { data, isPending: isLoading, isFetching, refetch } = useVersion();
 
   const rows = (data ?? []).filter(Boolean) as Backup[];
 
@@ -123,7 +123,7 @@ const BackupPanel: FC = () => {
     },
   ];
 
-  if (restoreMutation.isLoading) return <GlobalLoading />;
+  if (restoreMutation.isPending) return <GlobalLoading />;
   if (isLoading) return <Skeleton active />;
 
   return (
@@ -139,7 +139,7 @@ const BackupPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={() => backupMutation.mutate()}
-            disabled={backupMutation.isLoading}
+            disabled={backupMutation.isPending}
           >
             <PlusOutlined />
             {t("file.backup_file.backup_now")}

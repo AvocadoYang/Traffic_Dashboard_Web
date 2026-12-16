@@ -1,4 +1,4 @@
-import { array, string, object, ValidationError, boolean, number } from "yup";
+import { z } from "zod";
 import {
   from,
   fromEventPattern,
@@ -11,35 +11,36 @@ import { io } from "./socketConnect";
 import { LayerType } from "@/api/type/useLocation";
 import { deepEqual } from "@/utils/deepEqual";
 
-export const levelSchema = object({
-  levelName: string().optional().nullable(),
-  description: string().optional().nullable(),
-  booked: boolean().optional().nullable(),
-  cargo_limit: number().optional(),
-  disable: boolean().optional(),
-  hasCargo: boolean().optional(),
-});
+export const levelSchema = z
+  .looseObject({
+    levelName: z.string().nullish(),
+    description: z.string().nullish(),
+    booked: z.boolean().nullish(),
+    cargo_limit: z.number().optional(),
+    disable: z.boolean().optional(),
+    hasCargo: z.boolean().optional(),
+  })
+  .prefault({});
 
-export const layerSchema = object().test(
-  "is-layer-type",
-  "socket Invalid layer format",
-  (value) => {
+export const layerSchema = z
+  .object({})
+  .refine((value) => {
     if (!value || typeof value !== "object" || Array.isArray(value))
       return false;
 
     for (const key in value) {
-      const valid = levelSchema.isValidSync(value[key]);
+      const valid = levelSchema.safeParse(value[key]).success;
       if (!valid) {
         console.error(
           `Validation failed for level ${key}:`,
-          levelSchema.validateSync(value[key], { abortEarly: false }),
+          levelSchema.parse(value[key]),
         );
         return false;
       }
     }
     return true;
-  },
-);
+  }, "socket Invalid layer format")
+  .prefault({});
 
 export type CargoInfo = {
   name?: string;
@@ -72,9 +73,7 @@ const profiles$ = fromEventPattern(
 
     return from([message]);
   }),
-  distinctUntilChanged(
-    (prev, curr) => deepEqual(prev, curr),
-  ),
+  distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
   // 資料沒變時 distinctUntilChanged 不會再發,晚訂閱的元件(例如貨物面板)
   // 會一直拿不到資料,所以要 replay 最新一筆
   shareReplay({ bufferSize: 1, refCount: true }),
@@ -87,11 +86,7 @@ const useCargoInfo = () => {
 
   useEffect(() => {
     const subscription = profiles$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr),
-        ),
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((filteredData) => {
         if (filteredData) {
           setCargoInfo(filteredData);

@@ -1,66 +1,70 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, object, string, number, InferType, boolean } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const shelfSchema = array(
-  object({
-    id: string().required(),
-    shelfCategoryId: string().nullable(),
-    peripheral_station: object({
-      source: object({
-        id: string().required(),
-        name: string().optional().nullable(),
-        region: string().optional().nullable(),
-        locationId: string().required(),
-        areaType: string().optional(),
-        dirId: string().nullable(),
-      }).required(),
-    }).required(),
-    ShelfCategory: object({
-      id: string().required(),
-      name: string().optional(),
-      shelf_style: string().default("type_1"),
-      Height: array(
-        object({
-          id: string().required(),
-          height: number().required(),
-          shelfCategoryId: string().required(),
-        }).optional(),
-      ).optional(),
-    }).nullable(),
-    ShelfConfig: array(
-      object({
-        id: string().optional(),
-        name: string().optional().nullable(),
-        level: number().required(),
-        disable: boolean().required(),
-        cargo_limit: number().required(),
-        hasCargo: boolean().required(),
-        shelfId: string().required(),
-        peripheral_name: object({
-          id: string().required(),
-          name: string().optional().nullable(),
-          description: string().optional().nullable(),
-          quantity: number().optional(),
-          type: string().required(),
-        }).required(),
-      }).optional(),
-    ).required(),
-  }).required(),
-);
+const shelfSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      shelfCategoryId: z.string().nullish(),
+      peripheral_station: z.object({
+        source: z.object({
+          id: z.string(),
+          name: z.string().nullish(),
+          region: z.string().nullish(),
+          locationId: z.string(),
+          areaType: z.string().optional(),
+          dirId: z.string().nullish(),
+        }),
+      }),
+      ShelfCategory: z
+        .object({
+          id: z.string(),
+          name: z.string().optional(),
+          shelf_style: z.string().optional().default("type_1"),
+          Height: z
+            .array(
+              z.object({
+                id: z.string(),
+                height: z.number(),
+                shelfCategoryId: z.string(),
+              }),
+            )
+            .optional(),
+        })
+        .nullable(),
+      ShelfConfig: z.array(
+        z.object({
+          id: z.string().optional(),
+          name: z.string().nullish(),
+          level: z.number(),
+          disable: z.boolean(),
+          cargo_limit: z.number(),
+          hasCargo: z.boolean(),
+          shelfId: z.string(),
+          peripheral_name: z.object({
+            id: z.string(),
+            name: z.string().nullish(),
+            description: z.string().nullish(),
+            quantity: z.number().optional(),
+            type: z.string(),
+          }),
+        }),
+      ),
+    }),
+  )
+  .optional();
 
 const getShelves = async () => {
   const { data } = await client.get<unknown>("api/setting/all-shelf");
-  const validatedData = await shelfSchema.validate(data, {
-    stripUnknown: true,
-  });
+  const validatedData = await shelfSchema.parseAsync(data);
   return validatedData;
 };
 
 const useShelf = () => {
-  return useQuery(["shelf"], getShelves);
+  return useQuery({ queryKey: ["shelf"], queryFn: getShelves });
 };
 
-export type ShelfType = InferType<typeof shelfSchema>;
+export type ShelfType = z.infer<typeof shelfSchema>;
 
 export default useShelf;

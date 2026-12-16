@@ -94,7 +94,7 @@ const RoadEditModal: FC<Props> = ({ road, onClose }) => {
         title={`${t("utils.edit")} — ${road?.spot1Id ?? ""} → ${road?.spot2Id ?? ""}`}
         onCancel={onClose}
         onOk={submit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         // 表單一直掛著, 打開前 setFieldsValue 才接得上

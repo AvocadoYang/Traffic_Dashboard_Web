@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { boolean, object } from "yup";
+import { z } from "zod";
 import client from "./axiosClient";
 
-const schema = object({
-  isRegister: boolean().required(),
-}).required();
+const schema = z.object({
+  isRegister: z.boolean(),
+});
 
 const getVerity = async (locationId: string) => {
   const { data } = await client.post<unknown>(
@@ -13,12 +13,13 @@ const getVerity = async (locationId: string) => {
       locationId,
     },
   );
-  const validatedData = await schema.validate(data, { stripUnknown: true });
+  const validatedData = await schema.parseAsync(data);
   return validatedData;
 };
 
 const useSimulateScriptLocationHasRegister = (locationId: string) => {
-  return useQuery(["is-place-has-robot", locationId], {
+  return useQuery({
+    queryKey: ["is-place-has-robot", locationId],
     queryFn: () => {
       return getVerity(locationId);
     },

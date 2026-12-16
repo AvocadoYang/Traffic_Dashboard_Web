@@ -1,31 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
-import { array, InferType, number, object, string } from "yup";
+import { z } from "zod";
 import { locationSchema, roadSchema, zoneSchema } from "./schemas/mapEntities";
 import client from "./axiosClient";
 
-const schema = object({
-  groupId: string().optional().nullable(),
-  groupName: string().optional().nullable(),
-  maps: array(
-    object({
-      mapId: string().required(),
-      fileName: string().required(),
-      floor: number().required(),
-      locations: array(locationSchema).required(),
-      roads: array(roadSchema).required(),
-      zones: array(zoneSchema).required(),
+const schema = z.object({
+  groupId: z.string().nullish(),
+  groupName: z.string().nullish(),
+  maps: z.array(
+    z.object({
+      mapId: z.string(),
+      fileName: z.string(),
+      floor: z.number(),
+      locations: z.array(locationSchema),
+      roads: z.array(roadSchema),
+      zones: z.array(zoneSchema),
     }),
-  ).required(),
-}).required();
+  ),
+});
 
 const getActiveGroupResources = async () => {
   const { data } = await client.get<unknown>(
     "api/setting/map-group/active-resources",
   );
-  return schema.validate(data, { stripUnknown: true });
+  return schema.parseAsync(data);
 };
 
-export type ActiveGroupResources = InferType<typeof schema>;
+export type ActiveGroupResources = z.infer<typeof schema>;
 
 // 使用中群組內「每張地圖各自的」點位/路徑/區域, 給地圖資料夾式表格用。
 const useActiveGroupResources = () => {

@@ -604,7 +604,7 @@ const AmrConfigPanel: FC<{
                     className="save-btn"
                     onClick={handleSave}
                     icon={<SaveOutlined />}
-                    loading={editMutation.isLoading}
+                    loading={editMutation.isPending}
                   >
                     {t("utils.save")}
                   </IndustrialButton>
@@ -617,7 +617,7 @@ const AmrConfigPanel: FC<{
                   className="add-btn"
                   onClick={handleAdd}
                   icon={<PlusOutlined />}
-                  loading={createMutation.isLoading}
+                  loading={createMutation.isPending}
                 >
                   {t("utils.add")}
                 </IndustrialButton>

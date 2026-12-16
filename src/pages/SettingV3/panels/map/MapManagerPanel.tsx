@@ -91,7 +91,7 @@ const MapManagerPanel: FC = () => {
   const [uploadForm] = Form.useForm();
   const [editForm] = Form.useForm();
 
-  const { data: maps, isLoading, isFetching, refetch } = useAllMapInfo();
+  const { data: maps, isPending: isLoading, isFetching, refetch } = useAllMapInfo();
   const { data: mapGroups } = useMapGroup();
 
   const [file, setFile] = useState<File | null>(null);
@@ -439,7 +439,7 @@ const MapManagerPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={submitUpload}
-            disabled={!file || uploadMutation.isLoading}
+            disabled={!file || uploadMutation.isPending}
           >
             <UploadOutlined />
             {t("map_manager.upload_map_btn")}
@@ -468,7 +468,7 @@ const MapManagerPanel: FC = () => {
           </GhostButton>
           <GhostButton
             onClick={() => syncMutation.mutate()}
-            disabled={syncMutation.isLoading}
+            disabled={syncMutation.isPending}
           >
             <SyncOutlined />
             {t("map_manager.sync_map")}
@@ -564,7 +564,7 @@ const MapManagerPanel: FC = () => {
         title={t("map_manager.edit_modal_title")}
         onCancel={closeEdit}
         onOk={submitEdit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("map_manager.edit_modal_save")}
         cancelText={t("map_manager.edit_modal_cancel")}
         width={620}

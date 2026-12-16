@@ -59,7 +59,7 @@ const MaintenanceItemPanel: FC = () => {
   const [open, setOpen] = useState(false);
   const targetKind = Form.useWatch("targetKind", form);
 
-  const { data: items, isLoading, isFetching, refetch } = useQuery({
+  const { data: items, isPending: isLoading, isFetching, refetch } = useQuery({
     queryKey: ["maintenance-items"],
     queryFn: async () =>
       (await client.get<{ items: MaintenanceItem[] }>("api/maintenance/items")).data.items,
@@ -201,7 +201,7 @@ const MaintenanceItemPanel: FC = () => {
                   )}
                 </CardFacts>
                 <Toolbar>
-                  <GhostButton onClick={() => toggleMutation.mutate(item)} disabled={toggleMutation.isLoading}>
+                  <GhostButton onClick={() => toggleMutation.mutate(item)} disabled={toggleMutation.isPending}>
                     {item.enabled ? t("maintenance_item.turn_off") : t("maintenance_item.turn_on")}
                   </GhostButton>
                   <GhostButton onClick={() => openEdit(item)}>
@@ -231,7 +231,7 @@ const MaintenanceItemPanel: FC = () => {
         title={editing ? t("maintenance_item.edit") : t("maintenance_item.add")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         forceRender

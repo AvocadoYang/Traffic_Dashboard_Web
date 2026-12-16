@@ -158,7 +158,7 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
       } else {
         messageApi.success(t("ha.switch_sent"));
       }
-      queryClient.invalidateQueries(["ha-status"]);
+      queryClient.invalidateQueries({ queryKey: ["ha-status"] });
     },
     onError: (e: ErrorResponse) => errorHandler(e, messageApi),
   });
@@ -299,7 +299,7 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
               danger
               size="small"
               disabled={!arb}
-              loading={takeOverMutation.isLoading}
+              loading={takeOverMutation.isPending}
               onClick={confirmRelease}
             >
               {t("ha.release")}
@@ -310,7 +310,7 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
                 type="primary"
                 size="small"
                 disabled={!arb}
-                loading={takeOverMutation.isLoading}
+                loading={takeOverMutation.isPending}
                 onClick={confirmTakeOver}
               >
                 {t("ha.take_over")}
@@ -318,7 +318,7 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
               <Button
                 size="small"
                 icon={<SyncOutlined />}
-                loading={syncMutation.isLoading}
+                loading={syncMutation.isPending}
                 onClick={confirmSync}
               >
                 {t("ha.sync_from_master")}

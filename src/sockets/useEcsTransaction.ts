@@ -9,18 +9,10 @@ import {
 import { isDefined } from "ts-extras";
 import { io } from "./socketConnect";
 import { useState, useEffect } from "react";
-import {
-  object,
-  ValidationError,
-  boolean,
-  array,
-  string,
-  InferType,
-  number,
-} from "yup";
+import { z } from "zod";
 import { deepEqual } from "@/utils/deepEqual";
 
-const schema = string().required();
+const schema = z.string();
 
 const getC$ = fromEventPattern(
   (next) => {
@@ -33,13 +25,11 @@ const getC$ = fromEventPattern(
 ).pipe(
   switchMap((msg) =>
     from(
-      schema
-        .validate(msg, { stripUnknown: true })
-        .catch((err: ValidationError) => {
-          console.error(err.message);
-          console.error("script mismatch: ", err.value);
-          return undefined;
-        }),
+      schema.parseAsync(msg).catch((err: z.ZodError) => {
+        console.error(err.message);
+        console.error("script mismatch: ", err.issues);
+        return undefined;
+      }),
     ),
   ),
   filter(isDefined),
@@ -51,11 +41,7 @@ export const useEcsTransaction = () => {
 
   useEffect(() => {
     const scriptStatus = getC$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr),
-        ),
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((data) => {
         setData(data);
       });

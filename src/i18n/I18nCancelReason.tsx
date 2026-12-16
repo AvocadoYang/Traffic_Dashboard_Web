@@ -23,6 +23,9 @@ export const reasonKeyMap: { [key in CancelReason]: string } = {
   [CancelReason.CHARGE_CAR_NOT_STILL]: "charge_car_not_still",
   [CancelReason.CHARGE_CAR_LOCK_NOT_CONFIRMED]: "charge_car_lock_not_confirmed",
   [CancelReason.CHARGE_START_REFUSED]: "charge_start_refused",
+  [CancelReason.CHARGE_BAR_NOT_OUT]: "charge_bar_not_out",
+  [CancelReason.CHARGE_BAR_RETRACTED]: "charge_bar_retracted",
+  [CancelReason.CHARGE_BAR_UNKNOWN]: "charge_bar_unknown",
 
   [CancelReason.USER_ABORT]: "user_abort",
   [CancelReason.WCS_ABORT]: "wcs_abort",
@@ -32,6 +35,8 @@ export const reasonKeyMap: { [key in CancelReason]: string } = {
   [CancelReason.ROSBRIDGE_DISCONNECTED]: "rosbridge_disconnected",
 
   [CancelReason.SIGNAL_WAIT_TIMEOUT]: "signal_wait_timeout",
+
+  [CancelReason.TRAFFIC_YIELD_VOID]: "traffic_yield_void",
 
   [CancelReason.AMR_CHARGE_HAS_PROBLEM]: "amr_charge_has_problem",
 };

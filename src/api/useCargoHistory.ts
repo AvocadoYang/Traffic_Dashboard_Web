@@ -1,68 +1,73 @@
-import { array, object, string, date, boolean, mixed } from "yup";
-import { InferType } from "yup";
+import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import client from "./axiosClient";
 
-const historySchema = array(
-  object({
-    id: string().required(),
-    cargo_id: string().required(),
-    action: string()
-      .oneOf(["CREATED", "TRANSFER", "LOAD", "OFFLOAD", "SHIFTED", "UPDATED"])
-      .required(),
-    description: string().nullable(),
-    actor: string().nullable(),
-    timestamp: date().required(),
-  })
-).required();
+const historySchema = z.array(
+  z.object({
+    id: z.string(),
+    cargo_id: z.string(),
+    action: z.enum([
+      "CREATED",
+      "TRANSFER",
+      "LOAD",
+      "OFFLOAD",
+      "SHIFTED",
+      "UPDATED",
+    ]),
+    description: z.string().nullish(),
+    actor: z.string().nullish(),
+    timestamp: z.coerce.date(),
+  }),
+);
 
-const customCargoMetadataSchema = object({
-  id: string().required(),
-  is_default: boolean().required(),
-  custom_name: string().required(),
-  format: mixed().optional().nullable(),
-})
-  .optional()
+const customCargoMetadataSchema = z
+  .object({
+    id: z.string(),
+    is_default: z.boolean(),
+    custom_name: z.string(),
+    format: z.unknown().nullish(),
+  })
   .nullable();
 
-const schema = array(
-  object({
-    id: string().required(),
-    status: string()
-      .oneOf(["ON_AMR", "AT_LOCATION", "SHIFT", "PRE_SPAWN"])
-      .required(),
-    metadata: mixed().optional().nullable(),
-    createdAt: date().required(),
-    updatedAt: date().required(),
-    register_robot_id: string().nullable(),
-    shelfConfigId: string().nullable(),
-    custom_cargo_metadata_id: string().nullable(),
-    owner: string().required(),
-    custom_id: string().optional().nullable(),
+const schema = z.array(
+  z.object({
+    id: z.string(),
+    status: z.enum(["ON_AMR", "AT_LOCATION", "SHIFT", "PRE_SPAWN"]),
+    metadata: z.unknown().nullish(),
+    createdAt: z.coerce.date(),
+    updatedAt: z.coerce.date(),
+    register_robot_id: z.string().nullish(),
+    shelfConfigId: z.string().nullish(),
+    custom_cargo_metadata_id: z.string().nullish(),
+    owner: z.string(),
+    custom_id: z.string().nullish(),
     history: historySchema,
     custom_cargo_metadata: customCargoMetadataSchema,
-  })
-).required();
+  }),
+);
 
-export type CargoListData = InferType<typeof schema>;
+export type CargoListData = z.infer<typeof schema>;
 
 const getCargoHistory = async (page = 1, pageSize = 20, missionId?: string) => {
   const { data } = await client.get("api/cargo-history/history", {
     params: { page, pageSize, missionId: missionId || undefined },
   });
 
-  return schema
-    .validate(data.data, { stripUnknown: true })
-    .then((validated) => ({
-      data: validated,
-      total: data.total,
-    }));
+  return schema.parseAsync(data.data).then((validated) => ({
+    data: validated,
+    total: data.total,
+  }));
 };
 
-const useCargoHistory = (page: number, pageSize: number, missionId?: string) => {
-  return useQuery(["cargo-history", page, pageSize, missionId ?? ""], () =>
-    getCargoHistory(page, pageSize, missionId)
-  );
+const useCargoHistory = (
+  page: number,
+  pageSize: number,
+  missionId?: string,
+) => {
+  return useQuery({
+    queryKey: ["cargo-history", page, pageSize, missionId ?? ""],
+    queryFn: () => getCargoHistory(page, pageSize, missionId),
+  });
 };
 
 export default useCargoHistory;

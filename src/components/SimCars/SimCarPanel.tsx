@@ -175,11 +175,14 @@ const SimCarPanel: FC<{ top?: string; left?: string }> = ({
   );
 
   const [settingsForm] = Form.useForm<MockSettings>();
-  const { data: mockSettings } = useQuery(MOCK_SETTINGS_KEY, async () => {
-    const { data } = await client.get<MockSettings>(
-      "api/simulate/mock-settings",
-    );
-    return data;
+  const { data: mockSettings } = useQuery({
+    queryKey: MOCK_SETTINGS_KEY,
+    queryFn: async () => {
+      const { data } = await client.get<MockSettings>(
+        "api/simulate/mock-settings",
+      );
+      return data;
+    },
   });
   useEffect(() => {
     if (mockSettings) settingsForm.setFieldsValue(mockSettings);
@@ -189,7 +192,7 @@ const SimCarPanel: FC<{ top?: string; left?: string }> = ({
     mutationFn: (payload: MockSettings) =>
       client.post("api/simulate/mock-settings", payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries(MOCK_SETTINGS_KEY);
+      void queryClient.invalidateQueries({ queryKey: MOCK_SETTINGS_KEY });
       void messageApi.success(t("sim.car_panel.settings_saved"));
     },
     onError: (e: ErrorResponse) => errorHandler(e, messageApi),
@@ -356,7 +359,7 @@ const SimCarPanel: FC<{ top?: string; left?: string }> = ({
               <Button
                 htmlType="submit"
                 size="small"
-                loading={settingsMutation.isLoading}
+                loading={settingsMutation.isPending}
               >
                 {t("utils.save")}
               </Button>
@@ -391,7 +394,7 @@ const SimCarPanel: FC<{ top?: string; left?: string }> = ({
             <Button
               type="primary"
               htmlType="submit"
-              loading={addMutation.isLoading}
+              loading={addMutation.isPending}
             >
               {t("utils.submit")}
             </Button>

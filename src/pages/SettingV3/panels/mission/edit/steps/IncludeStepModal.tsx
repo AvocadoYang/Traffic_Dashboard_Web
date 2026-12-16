@@ -69,7 +69,7 @@ const IncludeStepModal: FC<Props> = ({
       onCancel={close}
       onOk={() => pick && add.mutate(pick)}
       okButtonProps={{ disabled: !pick }}
-      confirmLoading={add.isLoading}
+      confirmLoading={add.isPending}
       okText={t("utils.confirm")}
       cancelText={t("utils.cancel")}
       destroyOnHidden

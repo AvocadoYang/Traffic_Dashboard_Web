@@ -4,7 +4,7 @@ import { RefObject, useEffect } from "react";
 import { debounceTime, fromEvent, map, throttleTime } from "rxjs";
 
 const useMouseMove = (
-    mapRef: RefObject<HTMLDivElement>,
+    mapRef: RefObject<HTMLDivElement | null>,
 ) => {
      const [_, setMousePosition] = useAtom(mousePosition);
        const eventSwitch = useAtomValue(mouseMoveSwitch)

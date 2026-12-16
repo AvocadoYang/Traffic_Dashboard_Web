@@ -82,8 +82,8 @@ const MapView: React.FC<{
   roadPanelForm: FormInstance<unknown>;
   locationPanelForm: FormInstance<unknown>;
   zonePanelForm: FormInstance<unknown>;
-  mapRef: RefObject<HTMLDivElement>;
-  mapWrapRef: RefObject<HTMLDivElement>;
+  mapRef: RefObject<HTMLDivElement | null>;
+  mapWrapRef: RefObject<HTMLDivElement | null>;
 }> = ({
   scale,
   mapRef,

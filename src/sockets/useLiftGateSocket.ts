@@ -1,4 +1,4 @@
-import { array, string, object, ValidationError, number, boolean } from "yup";
+import { z } from "zod";
 import {
   from,
   fromEventPattern,
@@ -18,7 +18,7 @@ const profiles$ = fromEventPattern(
   },
   (next) => {
     io.off("lift-gate-info", next);
-  }
+  },
 ).pipe(
   switchMap((msg: unknown) => {
     if (typeof msg !== "object" || msg === null) {
@@ -34,10 +34,8 @@ const profiles$ = fromEventPattern(
 
     return from([message]);
   }),
-  distinctUntilChanged(
-    (prev, curr) => deepEqual(prev, curr)
-  ),
-  share()
+  distinctUntilChanged((prev, curr) => deepEqual(prev, curr)),
+  share(),
 );
 const useLiftGateSocket = () => {
   const [cargoInfo, setCargoInfo] = useState<{
@@ -46,11 +44,7 @@ const useLiftGateSocket = () => {
 
   useEffect(() => {
     const subscription = profiles$
-      .pipe(
-        distinctUntilChanged(
-          (prev, curr) => deepEqual(prev, curr)
-        )
-      )
+      .pipe(distinctUntilChanged((prev, curr) => deepEqual(prev, curr)))
       .subscribe((filteredData) => {
         if (filteredData) {
           setCargoInfo(filteredData);

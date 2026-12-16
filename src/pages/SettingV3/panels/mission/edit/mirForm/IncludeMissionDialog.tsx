@@ -110,7 +110,7 @@ const IncludeMissionDialog: FC<Props> = ({
   const [variables, setVariables] = useState<MirTitleVariable[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const latestPick = useRef<string>();
+  const latestPick = useRef<string | undefined>(undefined);
 
   const loadVariables = (id: string, values: IncludeVariables) => {
     latestPick.current = id;

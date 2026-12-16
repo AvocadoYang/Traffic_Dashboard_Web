@@ -430,7 +430,7 @@ const AdvantechGroupSection: FC<Props> = ({ devices, groups, onChanged }) => {
         title={editing ? t("advantech.group.edit") : t("advantech.group.add")}
         onCancel={() => setOpen(false)}
         onOk={submit}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         forceRender

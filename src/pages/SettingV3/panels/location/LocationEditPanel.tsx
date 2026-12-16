@@ -59,7 +59,7 @@ const LocationEditPanel: FC<Props> = ({ locationPanelForm }) => {
 
   const save = useCallback(() => {
     // 上一筆還在存就不再送:連按會送出好幾筆同一個編號
-    if (saveMutation.isLoading) return;
+    if (saveMutation.isPending) return;
     const values = locationPanelForm.getFieldsValue() as LocationType;
     const { locationId, x, y } = values;
 
@@ -191,7 +191,7 @@ const LocationEditPanel: FC<Props> = ({ locationPanelForm }) => {
         </Form>
 
         <Toolbar>
-          <SolidButton onClick={save} disabled={saveMutation.isLoading}>
+          <SolidButton onClick={save} disabled={saveMutation.isPending}>
             <SaveOutlined />
             {t("edit_location_panel.save")}
           </SolidButton>

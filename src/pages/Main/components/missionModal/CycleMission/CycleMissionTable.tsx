@@ -167,7 +167,7 @@ const CycleMissionTable: React.FC<{
         <Button
           color="danger"
           variant="filled"
-          loading={activeMutation.isLoading}
+          loading={activeMutation.isPending}
           onClick={() => setOpenCycleMissionList(false)}
         >
           {t("utils.close")}

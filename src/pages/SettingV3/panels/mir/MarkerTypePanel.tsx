@@ -100,7 +100,7 @@ const MarkerTypePanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm<FormValues>();
 
-  const { data = [], isLoading, isFetching, refetch } = useMarkerType();
+  const { data = [], isPending: isLoading, isFetching, refetch } = useMarkerType();
 
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -380,7 +380,7 @@ const MarkerTypePanel: FC = () => {
         }
         onCancel={close}
         onOk={submit}
-        confirmLoading={createMutation.isLoading || editMutation.isLoading}
+        confirmLoading={createMutation.isPending || editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         okButtonProps={{ style: viewOnly ? { display: "none" } : undefined }}

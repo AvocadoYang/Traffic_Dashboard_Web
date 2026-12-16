@@ -484,7 +484,7 @@ const SettingStyleForm: FC = () => {
             className="save-btn"
             onClick={() => saveStyle()}
             icon={<SaveOutlined />}
-            loading={submitMutation.isLoading}
+            loading={submitMutation.isPending}
           >
             {t("utils.save")}
           </IndustrialButton>

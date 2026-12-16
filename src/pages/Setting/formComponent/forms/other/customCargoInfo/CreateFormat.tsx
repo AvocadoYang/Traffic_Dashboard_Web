@@ -155,7 +155,7 @@ const CreateFormat: FC = () => {
               type="primary"
               htmlType="submit"
               block
-              loading={createMutation.isLoading}
+              loading={createMutation.isPending}
             >
               {t("utils.save")}
             </Button>

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Routes, Route, BrowserRouter } from "react-router-dom";
-import { Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, BrowserRouter } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { SystemAlarmOverlay } from "./pages/Main/components/SystemAlarm";
 import { UserConformOverlay } from "./pages/Main/components/UserConformTaskStep";
 import AchievementToaster from "./components/Achievements/AchievementToaster";
@@ -91,9 +91,7 @@ function App() {
         <QueryClientProvider client={client}>
           <SystemAlarmOverlay />
           <UserConformOverlay />
-          <BrowserRouter
-            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-          >
+          <BrowserRouter>
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/login" element={<LogIn />}></Route>

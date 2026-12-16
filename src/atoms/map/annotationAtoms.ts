@@ -1,8 +1,8 @@
 import { atom } from "jotai";
-import type { InferType } from "yup";
+import { z } from "zod";
 import type { annotationSchema } from "@/api/schemas/mapEntities";
 
-export type Annotation = InferType<typeof annotationSchema>;
+export type Annotation = z.infer<typeof annotationSchema>;
 
 /** 正在編輯 (或還沒存的新) 標註; id 是 null = 新的 */
 export type AnnotationDraft = Omit<Annotation, "id" | "rev"> & {

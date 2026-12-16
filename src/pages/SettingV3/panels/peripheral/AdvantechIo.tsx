@@ -183,7 +183,7 @@ const AdvantechIo: FC<Props> = ({ modules, showModuleNames }) => {
                           $on={on}
                           aria-pressed={on}
                           // 還沒讀到狀態 (或離線) 不知道現在是開是關, 先不給按
-                          disabled={!values || writeMutation.isLoading}
+                          disabled={!values || writeMutation.isPending}
                           onClick={() =>
                             writeMutation.mutate({
                               moduleId: m.id,

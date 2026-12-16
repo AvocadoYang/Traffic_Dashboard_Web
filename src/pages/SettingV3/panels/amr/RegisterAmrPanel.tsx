@@ -85,7 +85,7 @@ const RegisterAmrPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useRegisterAmr();
+  const { data, isPending: isLoading, isFetching, refetch } = useRegisterAmr();
   const { data: robotTypes } = useAMRsample();
   // 車隊名單 (all-amr-name) 載入後才有「自動分配」的顏色, 這裡先載入讓顏色跟首頁一致
   const { data: fleetNames } = useName();
@@ -147,7 +147,7 @@ const RegisterAmrPanel: FC = () => {
       effective={row.display_color ?? amrId2ColorRainbow(row.full_name)}
       usedBy={(c) => (colorUsers.get(c.toLowerCase()) ?? []).filter((n) => n !== row.full_name)}
       onPick={(color) => colorMutation.mutate({ id: row.id, color })}
-      disabled={colorMutation.isLoading}
+      disabled={colorMutation.isPending}
     />
   );
 
@@ -245,12 +245,22 @@ const RegisterAmrPanel: FC = () => {
 
   const toggleRow = (row: RegisterRow) =>
     row.is_enable ? (
-      <GhostButton
-        onClick={() => enableMutation.mutate({ id: row.id, isEnable: false })}
+      <Popconfirm
+        title={t("setting_amr.register_amr.disable_confirm_title")}
+        description={
+          <div style={{ maxWidth: 320 }}>
+            {t("setting_amr.register_amr.disable_confirm")}
+          </div>
+        }
+        okText={t("utils.confirm")}
+        cancelText={t("utils.cancel")}
+        onConfirm={() => enableMutation.mutate({ id: row.id, isEnable: false })}
       >
-        <CloseCircleOutlined />
-        {t("utils.inactive")}
-      </GhostButton>
+        <GhostButton>
+          <CloseCircleOutlined />
+          {t("utils.inactive")}
+        </GhostButton>
+      </Popconfirm>
     ) : (
       <GhostButton
         onClick={() => enableMutation.mutate({ id: row.id, isEnable: true })}
@@ -419,7 +429,7 @@ const RegisterAmrPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={submit}
-            disabled={createMutation.isLoading || editMutation.isLoading}
+            disabled={createMutation.isPending || editMutation.isPending}
           >
             {editingId ? <SaveOutlined /> : <PlusOutlined />}
             {editingId ? t("utils.save") : t("utils.add")}

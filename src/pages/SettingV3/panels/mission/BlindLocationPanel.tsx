@@ -61,7 +61,7 @@ const BlindLocationPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useBlindMission();
+  const { data, isPending: isLoading, isFetching, refetch } = useBlindMission();
   // 編輯用的 Modal 是掛在 MapView 底下的,這裡只負責把它打開
   const openEditModal = useSetAtom(EBLM);
 
@@ -287,7 +287,7 @@ const BlindLocationPanel: FC = () => {
         title={t("mission.blind_mission.title")}
         onCancel={closeAdd}
         onOk={submitAdd}
-        confirmLoading={saveMutation.isLoading}
+        confirmLoading={saveMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         destroyOnHidden

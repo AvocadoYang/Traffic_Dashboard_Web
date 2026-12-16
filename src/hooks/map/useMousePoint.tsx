@@ -16,9 +16,9 @@ import {
 } from "@/utils/siderGloble";
 
 const useMousePoint = (
-  mapWrapRef: RefObject<HTMLDivElement>,
-  mapRef: RefObject<HTMLDivElement>,
-  mapImageRef: RefObject<HTMLImageElement>,
+  mapWrapRef: RefObject<HTMLDivElement | null>,
+  mapRef: RefObject<HTMLDivElement | null>,
+  mapImageRef: RefObject<HTMLImageElement | null>,
   scale: number,
   locationPanelForm: FormInstance<unknown>,
   showEditLocationPanel: boolean,

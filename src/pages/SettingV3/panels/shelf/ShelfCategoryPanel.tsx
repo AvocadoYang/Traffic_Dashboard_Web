@@ -120,7 +120,7 @@ const ShelfCategoryPanel: FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
   const [form] = Form.useForm();
 
-  const { data, isLoading, isFetching, refetch } = useShelfCategory();
+  const { data, isPending: isLoading, isFetching, refetch } = useShelfCategory();
 
   const [selectId, setSelectId] = useState<string | null>(null);
   const [cateHeight, setCateHeight] = useState<number[]>([]);
@@ -314,7 +314,7 @@ const ShelfCategoryPanel: FC = () => {
         <Toolbar>
           <SolidButton
             onClick={() => addMutation.mutate()}
-            disabled={addMutation.isLoading}
+            disabled={addMutation.isPending}
           >
             <PlusOutlined />
             {t("edit_shelf_category.add_shelf")}
@@ -384,7 +384,7 @@ const ShelfCategoryPanel: FC = () => {
         title={`${t("utils.edit")} — ${target?.name ?? ""}`}
         onCancel={closeEdit}
         onOk={submit}
-        confirmLoading={editMutation.isLoading}
+        confirmLoading={editMutation.isPending}
         okText={t("utils.save")}
         cancelText={t("utils.cancel")}
         width={560}

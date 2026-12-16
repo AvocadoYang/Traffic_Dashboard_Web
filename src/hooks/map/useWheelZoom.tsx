@@ -20,7 +20,7 @@ const normalizeDelta = ({ deltaY, deltaMode }: WheelEvent) => {
  * 兩邊的縮放行為要一致, 但不該互相影響。
  */
 const useWheelZoom = (
-  mapWrapRef: RefObject<HTMLDivElement>,
+  mapWrapRef: RefObject<HTMLDivElement | null>,
   scale: number,
   scaleAtom: PrimitiveAtom<number> = Scale,
 ) => {
