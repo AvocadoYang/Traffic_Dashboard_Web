@@ -2435,6 +2435,7 @@
     "elevator_manual": "Manual mode",
     "elevator_running": "Running",
     "elevator_signal": "Cargo signal",
+    "in_mission_locked": "Mission {{missions}} is using this storage. Cargo can't be edited until it ends.",
     "booked_warning": "Booked by {{booker}}. Changing cargo here may affect the running mission.",
     "disabled_hint": "This location is disabled. Vehicles won't load or unload here.",
     "empty": "No cargo here",
