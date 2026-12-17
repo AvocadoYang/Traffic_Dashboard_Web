@@ -466,7 +466,15 @@ const issuesOf = (data: HaStatus, t: TFunction): Issue[] => {
 const takeOver = (role: "MASTER" | "BACKUP") =>
   client.post("/api/ha/take-over", { role });
 
-const syncCargoFromMaster = () => client.post("/api/ha/sync/cargo");
+/** BACKUP 從 MASTER 同步設定、儲位與電梯 (告警、任務平常就有同步, 不動) 的結果 */
+type SyncFromMasterResult = {
+  totals: { create: number; update: number; remove: number };
+  cargo: { synced: number; shifted: number; staleMaster: unknown[] };
+  needRestart: boolean;
+};
+
+const syncFromMaster = () =>
+  client.post<SyncFromMasterResult>("/api/ha/sync/from-master");
 
 /**
  * HA 主備狀態: header 上一直看得到的角色標籤, 點開是兩台的狀態、要注意的事
@@ -511,9 +519,28 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
   });
 
   const syncMutation = useMutation({
-    mutationFn: syncCargoFromMaster,
-    onSuccess: () => {
-      messageApi.success(t("ha.sync_done"));
+    mutationFn: syncFromMaster,
+    onSuccess: ({ data: r }) => {
+      Modal.success({
+        title: t("ha.sync_done"),
+        content: (
+          <>
+            <p>
+              {t("ha.sync_done_detail", {
+                create: r.totals.create,
+                update: r.totals.update,
+                remove: r.totals.remove,
+                cargo: r.cargo.synced,
+                shifted: r.cargo.shifted,
+              })}
+            </p>
+            {r.cargo.staleMaster.length > 0 && (
+              <p>{t("ha.sync_stale_master", { count: r.cargo.staleMaster.length })}</p>
+            )}
+            {r.needRestart && <p>{t("ha.sync_need_restart")}</p>}
+          </>
+        ),
+      });
     },
     onError: (e: ErrorResponse) => errorHandler(e, messageApi),
   });
@@ -598,7 +625,13 @@ const HaStatusWidget: React.FC<{ compact?: boolean }> = ({ compact }) => {
     Modal.confirm({
       title: t("ha.confirm_sync_title", { label: t("ha.sync_item_cargo") }),
       icon: <WarningOutlined />,
-      content: <p>{t("ha.sync_warn")}</p>,
+      content: (
+        <>
+          <p>{t("ha.sync_warn")}</p>
+          <p>{t("ha.sync_scope")}</p>
+          <p>{t("ha.sync_safety")}</p>
+        </>
+      ),
       okText: t("ha.confirm_sync_ok"),
       cancelText: t("utils.cancel"),
       onOk: () => syncMutation.mutate(),
