@@ -3617,7 +3617,7 @@
   },
   "health_monitor": {
     "title": "Host and software health",
-    "hint": "Checks disk, memory, backend stalls, the database and Redis every 15 seconds and raises a system alarm when one is over its limit. Each host checks itself; this is the host that answered ({{host}}). A reading has to stay over the limit for a while before it counts, so brief spikes do not keep ringing.",
+    "hint": "Checks disk, memory, backend stalls and the database every 15 seconds and raises a system alarm when one is over its limit. Each host checks itself; this is the host that answered ({{host}}). A reading has to stay over the limit for a while before it counts, so brief spikes do not keep ringing.",
     "level": {
       "ok": "OK",
       "warning": "Minor",
@@ -3632,7 +3632,7 @@
     "sustain_unit": "s",
     "enable": "Enable",
     "report_ecs": "Report to Corning",
-    "report_ecs_hint": "Report to Corning: severe items go as AL, minor ones as WN, with codes 0060 to 0066 (disk, host memory, backend memory, backend stall, database, Redis, host temperature) and an empty a_agv_id. On by default. On recovery the updated list is sent (an empty list when nothing is left)."
+    "report_ecs_hint": "Report to Corning: severe items go as AL, minor ones as WN, with codes 0060 to 0064 and 0066 (disk, host memory, backend memory, backend stall, database, host temperature) and an empty a_agv_id. On by default. On recovery the updated list is sent (an empty list when nothing is left)."
   },
   "stack_batch": {
     "title": "Stack Batch Edit",
