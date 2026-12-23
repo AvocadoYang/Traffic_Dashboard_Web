@@ -1,9 +1,14 @@
-import { FC, MutableRefObject, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { FC, MutableRefObject, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ErrorBoundary } from "react-error-boundary";
 import { Grid, MapControls } from "@react-three/drei";
 import * as THREE from "three";
 import styled from "styled-components";
+import { useAtom, useAtomValue } from "jotai";
+import { message } from "antd";
+import { useTranslation } from "react-i18next";
+import { renderQualityAtom, renderQualityPrefAtom, Stage, StageContext } from "./renderQuality";
+import { StageHigh, StageLow, Vignette } from "./Stage3D";
 
 /**
  * 3D 檢視的共用外框: 畫布、光線、像地圖一樣的操作 (左鍵平移、右鍵旋轉、滾輪往游標縮放),
@@ -16,6 +21,10 @@ import styled from "styled-components";
  * 只在有東西變的時候才畫 (frameloop="demand"): 中控室的電腦整天開著, 沒車在動時不用一秒畫 60 次。
  * 會動的東西自己要求下一幀: 車還在走、牙叉還在升降就 invalidate, 新的即時資料進來時 (CameraApi.invalidate)、
  * 回放時間變了也是; 一直閃的告警用 useBlinkFrames, 一秒 15 幀就夠。
+ *
+ * 畫質 (renderQuality.ts) 照使用者的選擇: 精緻 / 流暢的燈光、背景、陰影、倒影在 Stage3D, 車和設備的材質各自看
+ * StageContext。畫面一律由這裡的 Renderer 畫 (priority 1 的 useFrame), 要在每幀畫完之後讀畫布的 (錄影)
+ * 用 priority 2 的 useFrame。
  */
 
 /**
@@ -332,13 +341,20 @@ const RAISE_MS = 1000 / 50;
 /** 量幾幀算一次平均; 兩幀之間超過 IDLE_MS 是沒在動 (只在有東西變的時候畫), 不算 */
 const SAMPLE_FRAMES = 45;
 const IDLE_MS = 150;
+/** 精緻模式降到 1 倍解析度後平均一幀還比這個慢 (一秒不到 18 幀), 算畫不動 */
+const SLOW_MS = 1000 / 18;
 
 /**
  * 慢的電腦自動降解析度: 只看「連續在畫」的時候 (車在走、鏡頭在飛) 兩幀之間隔多久。
  * 不用 drei 的 PerformanceMonitor: 它算每秒幾幀, 這裡平常沒東西動就不畫, 會被誤判成很慢
  */
-const AdaptiveResolution: FC<{ dpr: number; max: number; onChange: (dpr: number) => void }> = ({ dpr, max, onChange }) => {
-  const s = useRef({ last: 0, sum: 0, n: 0 });
+const AdaptiveResolution: FC<{ dpr: number; max: number; onChange: (dpr: number) => void; onSlow?: () => void }> = ({
+  dpr,
+  max,
+  onChange,
+  onSlow,
+}) => {
+  const s = useRef({ last: 0, sum: 0, n: 0, slow: 0 });
   useFrame(() => {
     const now = performance.now();
     const gap = now - s.current.last;
@@ -349,9 +365,33 @@ const AdaptiveResolution: FC<{ dpr: number; max: number; onChange: (dpr: number)
     const avg = s.current.sum / s.current.n;
     s.current.sum = 0;
     s.current.n = 0;
+    // 已經降到 1 倍還是很慢, 連續兩次才算 (剛切過來時要編譯 shader、上傳貼圖, 第一次量的會特別慢)
+    s.current.slow = avg > SLOW_MS && dpr <= 1 ? s.current.slow + 1 : 0;
+    if (s.current.slow >= 2 && onSlow) {
+      s.current.slow = 0;
+      onSlow();
+    }
     if (avg > LOWER_MS && dpr > 1) onChange(Math.max(1, dpr - 0.5));
     else if (avg < RAISE_MS && dpr < max) onChange(Math.min(max, dpr + 0.25));
   });
+  return null;
+};
+
+/**
+ * 畫面由這裡畫 (priority 1 的 useFrame 讓 R3F 不自己畫): 精緻時陰影每幀只算一次 (地板倒影在這之前畫, 沿用上一幀的),
+ * 畫完再疊暗角
+ */
+const Renderer: FC<{ stage: Stage }> = ({ stage }) => {
+  const vignette = useMemo(() => (stage.quality === "high" ? new Vignette() : null), [stage.quality]);
+  useEffect(() => () => vignette?.dispose(), [vignette]);
+  useEffect(() => {
+    vignette?.set(stage.dark ? 0.42 : 0.1, stage.dark ? "#000000" : "#1b2430");
+  }, [vignette, stage.dark]);
+  useFrame(({ gl, scene, camera }) => {
+    if (gl.shadowMap.enabled) gl.shadowMap.needsUpdate = true;
+    gl.render(scene, camera);
+    vignette?.render(gl);
+  }, 1);
   return null;
 };
 
@@ -369,8 +409,20 @@ const Scene3D: FC<Props> = ({
 }) => {
   const max = Math.min(MAX_DPR, Math.max(1, window.devicePixelRatio || 1));
   const [dpr, setDpr] = useState(max);
+  const quality = useAtomValue(renderQualityAtom);
+  const stage = useMemo<Stage>(() => ({ quality, dark }), [quality, dark]);
+  // 精緻畫不動 (降到最低解析度還是很慢): 沒自己選過畫質的 (自動) 改成流暢, 跟使用者說一聲; 自己選了精緻的照他的意思
+  const [pref, setPref] = useAtom(renderQualityPrefAtom);
+  const { t } = useTranslation();
+  const [messageApi, messageHolder] = message.useMessage();
+  const onSlow = useCallback(() => {
+    if (pref !== "auto") return;
+    setPref("low");
+    void messageApi.info(t("fleet3d.quality.auto_low"), 6);
+  }, [pref, setPref, t, messageApi]);
   return (
     <Wrap onContextMenu={(e) => e.preventDefault()}>
+      {messageHolder}
       <Canvas
         frameloop="demand"
         dpr={dpr}
@@ -385,11 +437,13 @@ const Scene3D: FC<Props> = ({
         resize={{ offsetSize: true }}
         onPointerMissed={onPointerMissed}
       >
-        <AdaptiveResolution dpr={dpr} max={max} onChange={setDpr} />
-        <color attach="background" args={[background]} />
-        <hemisphereLight args={["#ffffff", dark ? "#3a4048" : "#b9c2cc", dark ? 0.9 : 1.2]} />
-        <directionalLight position={[30, 60, 20]} intensity={dark ? 1.4 : 1.7} />
-        <directionalLight position={[-40, 30, -30]} intensity={0.35} />
+        <AdaptiveResolution dpr={dpr} max={max} onChange={setDpr} onSlow={quality === "high" ? onSlow : undefined} />
+        <Renderer stage={stage} />
+        {quality === "high" ? (
+          <StageHigh background={background} dark={dark} bounds={bounds} />
+        ) : (
+          <StageLow background={background} dark={dark} />
+        )}
         <MapControls makeDefault enableDamping dampingFactor={0.12} zoomToCursor minDistance={1.5} maxPolarAngle={Math.PI / 2 - 0.05} />
         <CameraRig bounds={bounds} fitMargin={fitMargin} follow={follow} drive={drive && !!follow} apiRef={apiRef} />
         <Grid
@@ -404,7 +458,9 @@ const Scene3D: FC<Props> = ({
           fadeDistance={bounds ? Math.max(200, (bounds.maxX - bounds.minX + bounds.maxY - bounds.minY) * 1.5) : 400}
           fadeStrength={1.5}
         />
-        <Suspense fallback={null}>{children}</Suspense>
+        <StageContext.Provider value={stage}>
+          <Suspense fallback={null}>{children}</Suspense>
+        </StageContext.Provider>
       </Canvas>
     </Wrap>
   );

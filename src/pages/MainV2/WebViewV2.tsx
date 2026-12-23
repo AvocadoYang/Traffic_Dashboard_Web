@@ -42,6 +42,7 @@ import { AimOutlined, BorderOutlined, MenuFoldOutlined, MenuUnfoldOutlined, Push
 import { MapView3dPref, MapViewPref, useMyProfile, useSaveProfile } from "@/api/useProfile";
 import { mapViewModeAtom, MapViewMode, patrolAtom, vehicleLabelsAtom, wallsAtom } from "@/components/Fleet3D/viewMode";
 import { webglAvailable } from "@/components/Fleet3D/webgl";
+import { RenderQuality, renderQualityAtom, renderQualityPrefAtom } from "@/components/Fleet3D/renderQuality";
 import Fleet3DBoundary from "@/components/Fleet3D/Fleet3DBoundary";
 import {
   isShowAnnotation,
@@ -269,6 +270,10 @@ const WebViewV2 = () => {
   const [patrol, setPatrol] = useAtom(patrolAtom);
   const [vehicleLabels, setVehicleLabels] = useAtom(vehicleLabelsAtom);
   const [walls, setWalls] = useAtom(wallsAtom);
+  // 3D 畫質: 精緻 / 流暢 (沒選過照顯示卡自動選, 見 Fleet3D/renderQuality.ts)
+  const [qualityPref, setQualityPref] = useAtom(renderQualityPrefAtom);
+  const quality = useAtomValue(renderQualityAtom);
+  const qualityAutoNote = qualityPref === "auto" ? ` ${t("fleet3d.quality.auto_note")}` : "";
   const [showSidebars, setShowSidebars] = useState(true);
   // 點地圖上的點位: 打開「直接移動」(同舊首頁)
   const setOpenDirect = useSetAtom(OpenDirect);
@@ -397,6 +402,18 @@ const WebViewV2 = () => {
                     },
                   ]}
                 />
+                {/* 3D 畫質: 精緻 (擬真材質、陰影、倒影) / 流暢 (給沒有獨立顯示卡的電腦) */}
+                {viewMode === "3d" && (
+                  <Segmented<RenderQuality>
+                    value={quality}
+                    onChange={setQualityPref}
+                    data-testid="fleet3d-quality"
+                    options={[
+                      { value: "high", label: t("fleet3d.quality.high"), tooltip: t("fleet3d.quality.high_tip") + qualityAutoNote },
+                      { value: "low", label: t("fleet3d.quality.low"), tooltip: t("fleet3d.quality.low_tip") + qualityAutoNote },
+                    ]}
+                  />
+                )}
                 {/* 3D 的巡視模式: 有告警時鏡頭自動飛過去 (Fleet3D/patrol.ts) */}
                 {viewMode === "3d" && (
                   <Tooltip title={t("fleet3d.patrol.tip")}>

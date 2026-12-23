@@ -38,9 +38,10 @@ import {
   stackParts,
   storageParts,
 } from "./deviceParts";
-import { cartonMaterial, hitMaterial, palletMaterial, unitBox, usePalletGeometry } from "./models";
+import { cargoMaterials, hitMaterial, unitBox, usePalletGeometry } from "./models";
 import { isDrag, yieldsTo } from "./pick";
 import { useBlinkFrames } from "./Scene3D";
+import { REFLECT_LAYER, useStage } from "./renderQuality";
 
 /**
  * 3D 地圖上的設備: 貨架 (各層照後端的層高, 有貨的層放棧板)、堆疊 (疊了幾板)、
@@ -56,14 +57,16 @@ import { useBlinkFrames } from "./Scene3D";
 /** 一組同樣的零件畫成一個 InstancedMesh */
 const InstancedPart: FC<{
   geometry: THREE.BufferGeometry;
-  material: THREE.Material;
+  material: THREE.Material | THREE.Material[];
   items: { matrix: THREE.Matrix4; color?: string }[];
   /** 點選用的: userData.pick */
   pick?: "device";
+  /** 精緻: 投影子、出現在地板倒影裡 */
+  solid?: boolean;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: () => void;
-}> = ({ geometry, material, items, pick, onClick, onPointerMove, onPointerOut }) => {
+}> = ({ geometry, material, items, pick, solid = false, onClick, onPointerMove, onPointerOut }) => {
   const invalidate = useThree((s) => s.invalidate);
   // 數量變了才重建 (instanceMatrix 的大小是建的時候決定的)
   const mesh = useMemo(() => new THREE.InstancedMesh(geometry, material, Math.max(1, items.length)), [geometry, material, items.length]);
@@ -76,6 +79,12 @@ const InstancedPart: FC<{
   useEffect(() => {
     mesh.userData.pick = pick;
   }, [mesh, pick]);
+  useLayoutEffect(() => {
+    mesh.castShadow = mesh.receiveShadow = solid;
+    if (solid) mesh.layers.enable(REFLECT_LAYER);
+    else mesh.layers.disable(REFLECT_LAYER);
+    invalidate();
+  }, [mesh, solid, invalidate]);
   useLayoutEffect(() => {
     const color = new THREE.Color();
     items.forEach((it, i) => {
@@ -94,6 +103,8 @@ const InstancedPart: FC<{
 };
 
 const frameMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.6, metalness: 0.2 });
+/** 精緻: 框架是烤漆鋼材, 有環境反光 */
+const frameMaterialHigh = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.42, metalness: 0.5 });
 const lightMaterial = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
 /** 設備訊號閃的: 一秒閃 1.5 次 (同車的告警) */
 const blinkMaterial = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false, transparent: true, depthWrite: false });
@@ -124,6 +135,9 @@ export type CargoHistory = {
 const Devices3D: FC<{ placements: DevicePlacement[]; history?: CargoHistory }> = ({ placements, history }) => {
   const { t } = useTranslation();
   const palletGeometry = usePalletGeometry();
+  const { quality } = useStage();
+  const high = quality === "high";
+  const cargoLook = cargoMaterials(quality);
   const liveShelves = useCargoInfo();
   const liveStacks = useStackSocket();
   const liveConveyors = useConveyorSocket();
@@ -255,9 +269,9 @@ const Devices3D: FC<{ placements: DevicePlacement[]; history?: CargoHistory }> =
 
   return (
     <>
-      <InstancedPart geometry={unitBox} material={frameMaterial} items={parts.frames} />
-      <InstancedPart geometry={palletGeometry} material={palletMaterial} items={parts.pallets} />
-      <InstancedPart geometry={unitBox} material={cartonMaterial} items={parts.cartons} />
+      <InstancedPart geometry={unitBox} material={high ? frameMaterialHigh : frameMaterial} items={parts.frames} solid={high} />
+      <InstancedPart geometry={palletGeometry} material={cargoLook.pallet} items={parts.pallets} solid={high} />
+      <InstancedPart geometry={unitBox} material={cargoLook.carton} items={parts.cartons} solid={high} />
       <InstancedPart geometry={unitBox} material={lightMaterial} items={parts.lights} />
       <InstancedPart geometry={unitBox} material={blinkMaterial} items={parts.blinks} />
       <InstancedPart geometry={unitBox} material={chooseMaterial} items={choosable} />
