@@ -6252,6 +6252,14 @@
       "label": "Vehicle labels",
       "tip": "Always show each vehicle's name, status, destination and warnings; when off, a label appears only while the pointer is over the vehicle"
     },
+    "quality": {
+      "high": "Detailed",
+      "low": "Smooth",
+      "high_tip": "Detailed: realistic paint, shadows and floor reflections; needs a better graphics card",
+      "low_tip": "Smooth: a simpler picture that runs well on ordinary office computers without a graphics card",
+      "auto_note": "(chosen automatically for this computer's graphics card; pick one to keep it)",
+      "auto_low": "This computer struggles with the detailed 3D view, so it switched to Smooth (you can switch back in the 3D toolbar)"
+    },
     "no_webgl": "This browser can't show 3D (WebGL is unavailable). Use 2D instead.",
     "failed": {
       "title": "The 3D view couldn't be shown",

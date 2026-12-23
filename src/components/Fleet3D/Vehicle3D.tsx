@@ -6,17 +6,23 @@ import { ForkliftRig, rigForklift } from "./forkliftRig";
 import { ALERT_BODY, ALERT_BUMPER, ALERT_FORK, ALERT_SCAN_AROUND, ALERT_SCAN_FRONT, ALERT_SCAN_REAR } from "./alerts";
 import { VehicleSource, emptyFrame } from "./frame";
 import { CARTON_SIZE, PALLET_HEIGHT, PALLET_OFFSET } from "./dimensions";
-import { cartonMaterial, hitMaterial, palletMaterial, unitBox, usePalletGeometry } from "./models";
+import { cargoMaterials, hitMaterial, unitBox, usePalletGeometry } from "./models";
 import { VehicleModel } from "./vehicleModels";
 import { useBlinkFrames } from "./Scene3D";
 import { lowDetailOf } from "./lowDetail";
 import { isDrag } from "./pick";
+import { REFLECT_LAYER, useStage } from "./renderQuality";
+import { lookTemplate, numberDecalMaterial, vehicleNumber } from "./lookTemplate";
+import { repatchLook } from "./vehicleLook";
 
 /**
  * 3D 場景裡的一台車: 模型 (叉車、MiR、SW15 或車型上傳的, 見 vehicleModels)、貨、地上的影子和色圈、名稱標籤。
  *
  * 位置不經過 React: 每一幀向 source 問一次這台車現在的樣子 (即時資料、模擬回放各自實作),
  * 直接改 three.js 物件。
+ *
+ * 內建的車是實車的外觀 (lookTemplate, 同登入頁影片); 精緻畫質再加清漆反光、車身印字、車號, 車和貨會投影子、
+ * 出現在地板倒影裡, 深色地板上的色圈會發光。
  */
 
 /** 點選範圍至少這麼大 (公尺): MiR 這類小車在全景只有十幾個像素, 太難點 */
@@ -61,6 +67,8 @@ type Body = {
   cargo: { x: number; y: number; size: [number, number, number]; pallet: boolean };
   /** 每個網格 (含告警的那層) 原本的幾何; 遠的時候換成簡化版 (lowDetail) */
   lod: { mesh: THREE.Mesh; high: THREE.BufferGeometry }[];
+  /** 這台車自己的貼圖 (車號), 車拿掉時要還 */
+  textures: THREE.Texture[];
 };
 
 /** 車離鏡頭多遠 (公尺) 改用簡化的模型; 拉近要到 LOD_NEAR 才換回來, 在邊界上不會一直換 */
@@ -96,9 +104,25 @@ const VehicleShell: FC<Props & { body: Body; fitLength?: number }> = ({
   const cargoRef = useRef<THREE.Group>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const palletGeometry = usePalletGeometry();
-  const ringMaterial = useMemo(() => new THREE.MeshBasicMaterial({ color: "#888888", transparent: true, opacity: 0.75, depthWrite: false }), []);
+  const { quality, dark } = useStage();
+  const high = quality === "high";
+  const cargoLook = cargoMaterials(quality);
+  // 精緻、深色地板: 色圈用加亮的方式畫, 像地上一圈光 (淺色地板上加亮看不到, 照舊)
+  const glowRing = high && dark;
+  const ringMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#888888",
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+        ...(glowRing ? { blending: THREE.AdditiveBlending, toneMapped: false } : {}),
+      }),
+    [glowRing],
+  );
   const frame = useMemo(emptyFrame, []);
-  const applied = useRef({ lift: Number.NaN, dim: false, ring: "", alert: 0, far: false, lowApplied: false });
+  const appliedInit = () => ({ lift: Number.NaN, dim: false, ring: "", alert: 0, far: false, lowApplied: false, body, ringMaterial });
+  const applied = useRef(appliedInit());
   /** 上一幀的位置: 還在變 (車在走、牙叉在動) 就要求下一幀 */
   const last = useRef({ x: Number.NaN, y: 0, yaw: 0, loaded: false });
   const invalidate = useThree((s) => s.invalidate);
@@ -162,6 +186,8 @@ const VehicleShell: FC<Props & { body: Body; fitLength?: number }> = ({
       invalidate();
     }
 
+    // 換了模型或材質 (例如切換畫質): 新的模型是原狀, 牙叉、淡化、告警都要重新套
+    if (applied.current.body !== body || applied.current.ringMaterial !== ringMaterial) applied.current = appliedInit();
     const done = applied.current;
     // 遠的時候換簡化的模型 (簡化版第一次要算一下, 算好之前照用原本的, 之後每一幀再試)
     const far = camera.position.distanceTo(group.position) > (done.far ? LOD_NEAR : LOD_FAR) * scale;
@@ -233,12 +259,23 @@ const VehicleShell: FC<Props & { body: Body; fitLength?: number }> = ({
           <primitive object={body.object} />
           <group ref={cargoRef} visible={false}>
             <group position={[cargo.x, cargo.y, 0]}>
-              {cargo.pallet && <mesh geometry={palletGeometry} material={palletMaterial} />}
+              {cargo.pallet && (
+                <mesh
+                  geometry={palletGeometry}
+                  material={cargoLook.pallet}
+                  castShadow={high}
+                  receiveShadow={high}
+                  layers-mask={high ? REFLECT_MASK : 1}
+                />
+              )}
               <mesh
                 geometry={unitBox}
-                material={cartonMaterial}
+                material={cargoLook.carton}
                 scale={cargo.size}
                 position-y={(cargo.pallet ? PALLET_HEIGHT : 0) + cargo.size[1] / 2}
+                castShadow={high}
+                receiveShadow={high}
+                layers-mask={high ? REFLECT_MASK : 1}
               />
             </group>
           </group>
@@ -341,19 +378,26 @@ const VehicleShell: FC<Props & { body: Body; fitLength?: number }> = ({
   );
 };
 
+/** 一般圖層 + 地板倒影那層 */
+const REFLECT_MASK = 1 | (1 << REFLECT_LAYER);
+
 /** 每台車複製一份模型: 幾何共用, 材質各自一份 (淡化時改透明度, 不影響別台) */
 const cloneWithOwnMaterials = (scene: THREE.Object3D) => {
   const object = scene.clone(true);
   const own = new Map<THREE.Material, THREE.Material>();
+  const ownOf = (material: THREE.Material) => {
+    let m = own.get(material);
+    if (!m) {
+      // 讀頂點外觀的材質 clone 之後要再接一次 shader (vehicleLook)
+      m = repatchLook(material.clone());
+      own.set(material, m);
+    }
+    return m;
+  };
   object.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-    let m = own.get(mesh.material);
-    if (!m) {
-      m = mesh.material.clone();
-      own.set(mesh.material, m);
-    }
-    mesh.material = m;
+    if (!mesh.isMesh) return;
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(ownOf) : ownOf(mesh.material);
   });
   return { object, materials: [...own.values()] };
 };
@@ -399,10 +443,37 @@ const M68_CARGO: [number, number, number] = [1.0, 0.45, 1.1];
 /**
  * 模型 -> 車身。內建的模型照 scripts/vehicle-models 的約定 (原點、車頭朝 +x);
  * 上傳的模型擺正: 有牙叉的原點放叉臂根部 (牙叉朝 -x, 同內建的叉車), 其他放車身中心, 底部貼地。
- * yaw 是車型設定的「轉幾度才是車頭朝前」
+ * yaw 是車型設定的「轉幾度才是車頭朝前」。
+ * high: 精緻 (上傳的模型也投影子、進倒影); number: 精緻時印在叉車兩側的車號 (numberSlots 是位置)
  */
-const buildBody = (scene: THREE.Object3D, kind: VehicleModel["kind"], yawDeg: number): Body => {
+const buildBody = (
+  scene: THREE.Object3D,
+  kind: VehicleModel["kind"],
+  yawDeg: number,
+  high: boolean,
+  number: { slots: THREE.BufferGeometry[]; text: string | null },
+): Body => {
   const { object, materials } = cloneWithOwnMaterials(scene);
+  const textures: THREE.Texture[] = [];
+  if (high && kind === "custom") {
+    object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.layers.enable(REFLECT_LAYER);
+    });
+  }
+  if (number.text && number.slots.length) {
+    const material = numberDecalMaterial(number.text);
+    materials.push(material);
+    if (material.map) textures.push(material.map);
+    for (const g of number.slots) {
+      const mesh = new THREE.Mesh(g, material);
+      mesh.renderOrder = 2;
+      mesh.layers.enable(REFLECT_LAYER);
+      object.add(mesh);
+    }
+  }
   const model = new THREE.Group();
   model.add(object);
   object.rotation.y = THREE.MathUtils.degToRad(yawDeg);
@@ -452,14 +523,31 @@ const buildBody = (scene: THREE.Object3D, kind: VehicleModel["kind"], yawDeg: nu
     box,
     cargo,
     lod,
+    textures,
   };
 };
 
 /** 一台車; 模型載不到 (上傳的檔案壞了、網路斷了) 時外面的 ModelBoundary 可以改畫叉車 */
 const Vehicle3D: FC<Props & { model: VehicleModel }> = ({ model, ...props }) => {
   const scene = useGLTF(model.url, false, true).scene;
-  const body = useMemo(() => buildBody(scene, model.kind, model.yaw), [scene, model.kind, model.yaw]);
-  useEffect(() => () => body.materials.forEach((m) => m.dispose()), [body]);
+  const { quality } = useStage();
+  // 內建的車換成實車外觀; 上傳的模型照它自己的材質
+  const template = useMemo(
+    () => (model.kind === "custom" ? { scene, numberSlots: [] } : lookTemplate(scene, model.kind, quality)),
+    [scene, model.kind, quality],
+  );
+  const number = props.id ? vehicleNumber(props.id) : null;
+  const body = useMemo(
+    () => buildBody(template.scene, model.kind, model.yaw, quality === "high", { slots: template.numberSlots, text: number }),
+    [template, model.kind, model.yaw, quality, number],
+  );
+  useEffect(
+    () => () => {
+      body.materials.forEach((m) => m.dispose());
+      body.textures.forEach((t) => t.dispose());
+    },
+    [body],
+  );
   return <VehicleShell {...props} fitLength={model.fitLength} body={body} />;
 };
 
