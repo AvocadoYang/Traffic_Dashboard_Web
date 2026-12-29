@@ -18,7 +18,7 @@ import {
 } from "@/components/Fleet3D/heatColors";
 import type { HeatCell } from "@/api/useTrackArchive";
 import useMap from "@/api/useMap";
-import { useTrackCarry, useTrackEvents, useTrackHeat, useTrackReplay } from "@/api/useTrackArchive";
+import { useTrackCarry, useTrackEvents, useTrackHeat, useTrackReplay, useTrackTraffic } from "@/api/useTrackArchive";
 import { parseReplayParams } from "@/utils/replayLink";
 import { reportFeatureUse } from "@/api/useAchievements";
 import { mq } from "@/styles/responsive";
@@ -163,6 +163,7 @@ const FleetReplay: FC = () => {
   const heatQ = useTrackHeat(mode === "heat" ? range : null, cell);
   const eventsQ = useTrackEvents(mode === "replay" ? range : null);
   const carryQ = useTrackCarry(mode === "replay" ? range : null);
+  const trafficQ = useTrackTraffic(mode === "replay" ? range : null);
   const active = mode === "replay" ? replayQ : heatQ;
 
   const preset = (ms: number) => setRange({ from: Date.now() - ms, to: Date.now() });
@@ -309,6 +310,8 @@ const FleetReplay: FC = () => {
                     events={eventsQ.data?.events ?? []}
                     eventsTruncated={!!eventsQ.data?.truncated}
                     carry={carryQ.data ?? null}
+                    traffic={trafficQ.data ?? null}
+                    trafficMissing={trafficQ.isError}
                     focusAmr={focusAmr}
                     onClearFocus={() => setFocusAmr(null)}
                   />
