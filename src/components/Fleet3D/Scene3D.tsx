@@ -127,22 +127,34 @@ const DRIVE_AHEAD = 5;
 /** 駕駛視角轉向跟上車頭的快慢 (越大越快) */
 const DRIVE_TURN_RATE = 5;
 
-export type FollowPose = { x: number; y: number; yaw?: number };
+/** distance: 順便拉到離車這麼遠; 沒給就維持使用者自己縮放的遠近 */
+export type FollowPose = { x: number; y: number; yaw?: number; distance?: number };
+
+/** 自動鏡頭: 要看地面的哪裡、離多遠 */
+export type FramePose = { x: number; y: number; distance: number };
+/** 自動鏡頭移過去的快慢 (越大越快): 比跟車慢, 看得出畫面往哪裡移 */
+const FRAME_RATE = 2.5;
 
 const CameraRig: FC<{
   bounds: Bounds | null;
   fitMargin: number;
   follow: (() => FollowPose | null) | null;
   drive: boolean;
+  frame: (() => FramePose | null) | null;
   apiRef?: MutableRefObject<CameraApi | null>;
-}> = ({ bounds, fitMargin, follow, drive, apiRef }) => {
+}> = ({ bounds, fitMargin, follow, drive, frame, apiRef }) => {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
 
+  /** 駕駛視角時就按了「看整張地圖」: 離開駕駛視角後要去整張地圖, 不是回到車子上方 */
+  const homeAfterDrive = useRef(false);
+  const driving = useRef(drive);
+  driving.current = drive;
   const reset = useCallback(() => {
     if (!bounds || !controls) return;
+    homeAfterDrive.current = driving.current;
     // 留一點邊 (車會開到點位外面一點); 斜著看時靠近鏡頭那一邊比較寬, 距離再拉遠一些才不會切到兩側
     const w = Math.max(bounds.maxX - bounds.minX, 1) + fitMargin;
     const h = Math.max(bounds.maxY - bounds.minY, 1) + fitMargin;
@@ -251,6 +263,11 @@ const CameraRig: FC<{
       flight.current = null;
     } else if (wasDriving.current) {
       wasDriving.current = false;
+      if (homeAfterDrive.current) {
+        reset();
+        invalidate();
+        return;
+      }
       const p = follow?.();
       const target = p ? new THREE.Vector3(p.x, 0, -p.y) : controls.target.clone();
       controls.target.copy(target);
@@ -258,7 +275,19 @@ const CameraRig: FC<{
       controls.update();
       invalidate();
     }
-  }, [drive, controls, camera, follow, invalidate]);
+  }, [drive, controls, camera, follow, invalidate, reset]);
+
+  /** 慢慢拉近 / 拉遠到離 target 這麼遠; 用倍率內插, 看起來速度一樣 */
+  const easeDistance = (distance: number, dt: number) => {
+    if (!controls) return;
+    const offset = camera.position.clone().sub(controls.target);
+    const d = offset.length();
+    const goal = THREE.MathUtils.clamp(distance, controls.minDistance, controls.maxDistance);
+    if (Math.abs(goal / d - 1) < 0.002) return;
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * FRAME_RATE);
+    camera.position.copy(controls.target).add(offset.setLength(d * Math.pow(goal / d, k)));
+    invalidate();
+  };
 
   useFrame((_, dt) => {
     if (!controls) return;
@@ -299,8 +328,21 @@ const CameraRig: FC<{
       const delta = followed.current.sub(controls.target).multiplyScalar(1 - Math.exp(-Math.min(dt, 0.1) * 8));
       controls.target.add(delta);
       camera.position.add(delta);
+      if (p.distance) easeDistance(p.distance, dt);
       // 還沒追上就繼續畫
       if (delta.lengthSq() > 1e-8) invalidate();
+    }
+    const g = p ? null : frame?.();
+    if (g) {
+      const k = 1 - Math.exp(-Math.min(dt, 0.1) * FRAME_RATE);
+      const dx = (g.x - controls.target.x) * k;
+      const dz = (-g.y - controls.target.z) * k;
+      controls.target.x += dx;
+      controls.target.z += dz;
+      camera.position.x += dx;
+      camera.position.z += dz;
+      easeDistance(g.distance, dt);
+      if (Math.hypot(dx, dz) > 1e-3) invalidate();
     }
     // 近平面跟著距離調: 拉很遠時地面上的路線、點位才不會跟底圖搶深度而閃爍
     const distance = camera.position.distanceTo(controls.target);
@@ -317,6 +359,8 @@ const CameraRig: FC<{
 
 type Props = {
   bounds: Bounds | null;
+  /** 看整張地圖時要看到哪裡 (底圖常比車子會去的地方大很多, 對準底圖車子會縮在一角); 沒給就是 bounds */
+  home?: Bounds | null;
   /** 對準範圍時四周留多少 (公尺): 地圖留 4 公尺 (車會開到點位外面一點), 設定頁的模型預覽留一點點 */
   fitMargin?: number;
   /** 背景色 (畫布外、底圖外的地方) */
@@ -327,6 +371,10 @@ type Props = {
   follow?: (() => FollowPose | null) | null;
   /** 駕駛視角: 鏡頭在 follow 的車後面、順著車頭看 (要有 follow) */
   drive?: boolean;
+  /** 自動鏡頭: 慢慢移到看得到這個範圍的地方 (沒有 follow 才算; 左鍵照樣是平移) */
+  frame?: (() => FramePose | null) | null;
+  /** 解析度最多幾倍 (錄影要比螢幕清楚時才給); 一樣是跑得順才升上去 */
+  maxDpr?: number;
   apiRef?: MutableRefObject<CameraApi | null>;
   /** 點了空白處 (沒拖曳) */
   onPointerMissed?: () => void;
@@ -397,18 +445,22 @@ const Renderer: FC<{ stage: Stage }> = ({ stage }) => {
 
 const Scene3D: FC<Props> = ({
   bounds,
+  home,
   fitMargin = 4,
   background,
   gridColor,
   dark,
   follow = null,
   drive = false,
+  frame = null,
+  maxDpr,
   apiRef,
   onPointerMissed,
   children,
 }) => {
-  const max = Math.min(MAX_DPR, Math.max(1, window.devicePixelRatio || 1));
+  const max = Math.max(maxDpr ?? 1, Math.min(MAX_DPR, Math.max(1, window.devicePixelRatio || 1)));
   const [dpr, setDpr] = useState(max);
+  useEffect(() => setDpr((v) => Math.min(v, max)), [max]);
   const quality = useAtomValue(renderQualityAtom);
   const stage = useMemo<Stage>(() => ({ quality, dark }), [quality, dark]);
   // 精緻畫不動 (降到最低解析度還是很慢): 沒自己選過畫質的 (自動) 改成流暢, 跟使用者說一聲; 自己選了精緻的照他的意思
@@ -445,7 +497,7 @@ const Scene3D: FC<Props> = ({
           <StageLow background={background} dark={dark} />
         )}
         <MapControls makeDefault enableDamping dampingFactor={0.12} zoomToCursor minDistance={1.5} maxPolarAngle={Math.PI / 2 - 0.05} />
-        <CameraRig bounds={bounds} fitMargin={fitMargin} follow={follow} drive={drive && !!follow} apiRef={apiRef} />
+        <CameraRig bounds={home ?? bounds} fitMargin={fitMargin} follow={follow} drive={drive && !!follow} frame={frame} apiRef={apiRef} />
         <Grid
           position={[0, -0.02, 0]}
           infiniteGrid
