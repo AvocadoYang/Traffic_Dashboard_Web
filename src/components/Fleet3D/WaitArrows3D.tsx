@@ -29,8 +29,10 @@ export const waitedText = (ms: number) => {
 };
 
 type Pair = { key: string; from: string; to: string; since: number };
+/** 車在哪、有沒有畫出來: 即時畫面是 LiveTracks, 回放是存下來的位置 */
+type Positions = Pick<LiveTracks, "isShown" | "positionOf">;
 
-const WaitArrow: FC<{ pair: Pair; tracks: LiveTracks; now: number }> = ({ pair, tracks, now }) => {
+const WaitArrow: FC<{ pair: Pair; tracks: Positions; now: number }> = ({ pair, tracks, now }) => {
   const { t } = useTranslation();
   const lineRef = useRef<Line2>(null);
   const headRef = useRef<THREE.Mesh>(null);
@@ -96,7 +98,13 @@ const WaitArrow: FC<{ pair: Pair; tracks: LiveTracks; now: number }> = ({ pair, 
   );
 };
 
-const WaitArrows3D: FC<{ waits: Map<string, TrafficWait>; ids: Set<string>; tracks: LiveTracks }> = ({ waits, ids, tracks }) => {
+const WaitArrows3D: FC<{
+  waits: ReadonlyMap<string, Pick<TrafficWait, "amrId" | "blockers" | "since">>;
+  ids: ReadonlySet<string>;
+  tracks: Positions;
+  /** 現在幾點 (ms); 回放給的是播到的時間, 沒給就用真的時間、每秒更新 */
+  now?: number;
+}> = ({ waits, ids, tracks, now }) => {
   const invalidate = useThree((s) => s.invalidate);
   const pairs = useMemo(
     () =>
@@ -106,17 +114,18 @@ const WaitArrows3D: FC<{ waits: Map<string, TrafficWait>; ids: Set<string>; trac
     [waits, ids],
   );
   // 等了多久每秒更新
-  const [now, setNow] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => Date.now());
+  const live = now === undefined;
   useEffect(() => {
-    if (!pairs.length) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    if (!pairs.length || !live) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [pairs.length]);
+  }, [pairs.length, live]);
   useEffect(() => invalidate(), [pairs, invalidate]);
   return (
     <>
       {pairs.map((pair) => (
-        <WaitArrow key={pair.key} pair={pair} tracks={tracks} now={now} />
+        <WaitArrow key={pair.key} pair={pair} tracks={tracks} now={now ?? clock} />
       ))}
     </>
   );
