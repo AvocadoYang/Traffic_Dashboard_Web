@@ -1,6 +1,7 @@
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { useStage } from "./renderQuality";
 
 /**
  * 把底圖上的黑色障礙物 (SLAM 掃出來的牆) 拉成立體的牆。
@@ -23,6 +24,8 @@ type Props = {
 
 const DARK_LUMA = 90;
 const MAX_BOXES = 60000;
+/** 精緻: 牆塊數在這以內才投影子 (雜訊很多的圖方塊上萬, 每幀多畫一次太重) */
+const SHADOW_MAX_BOXES = 8000;
 
 type Box = { x0: number; x1: number; y0: number; y1: number };
 
@@ -66,6 +69,7 @@ export const mergeDarkPixels = (data: Uint8ClampedArray, w: number, h: number, l
 
 const MapWalls3D: FC<Props> = ({ url, heightPx, originX, originY, metersPerPx, color, height = 1 }) => {
   const invalidate = useThree((s) => s.invalidate);
+  const { quality } = useStage();
   const [boxes, setBoxes] = useState<Box[]>([]);
 
   useEffect(() => {
@@ -117,6 +121,13 @@ const MapWalls3D: FC<Props> = ({ url, heightPx, originX, originY, metersPerPx, c
     m.instanceMatrix.needsUpdate = true;
     return m;
   }, [boxes, color, height, heightPx, metersPerPx, originX, originY]);
+
+  useLayoutEffect(() => {
+    if (!mesh) return;
+    mesh.castShadow = quality === "high" && boxes.length <= SHADOW_MAX_BOXES;
+    mesh.receiveShadow = quality === "high";
+    invalidate();
+  }, [mesh, quality, boxes.length, invalidate]);
 
   useEffect(() => {
     invalidate();
