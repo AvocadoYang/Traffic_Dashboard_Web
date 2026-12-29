@@ -146,3 +146,46 @@ export const useTrackCarry = (range: TrackRange | null) =>
     // 舊版後端沒有這支 API: 沒有貨物 / 任務資訊就好, 回放照常
     retry: false,
   });
+
+/** 申請路權被拒、還在等: 擋路的車 (by)、要去的點位 (loc)、原因 (why)、從什麼時候開始等 (since) */
+export type TrafficWaitState = { by: string[]; loc: string; why: string; since: number };
+export type VehicleTraffic = {
+  /** 只記有變的; 沒在等是 null */
+  waits: [number, TrafficWaitState | null][];
+  /** [時間, 佔用的路, 佔用的點位]; 數字是 ids 裡的位置 */
+  claims: [number, number[], number[]][];
+  /** [時間, 車輛卡片上的狀態文字, 旗標 (1 = 暫停, 2 = 離線, 可以加起來)] */
+  status: [number, string, number][];
+};
+/** 一次等待 (to = null: 到查詢結束還在等) */
+export type WaitSpan = { amrId: string; blockers: string[]; locationId: string; reason: string; from: number; to: number | null };
+/** 一次互相等待 (兩台對卡、三台以上繞一圈) */
+export type CycleSpan = { amrIds: string[]; from: number; to: number | null };
+export type TrackTrafficData = {
+  from: number;
+  to: number;
+  ids: string[];
+  vehicles: Record<string, VehicleTraffic>;
+  spans: WaitSpan[];
+  cycles: CycleSpan[];
+  /** 從什麼時候開始有交管紀錄 (ms); 後端更新前存的回放只有位置, 都沒有就是 null */
+  since: number | null;
+  /** 這個時間以前的「在等誰」是從主 log 推回來的 (差一兩秒, 沒有佔用路線); null = 沒有用到 */
+  waitsFromLogUntil: number | null;
+};
+
+/** 回放時的交管狀態 (後端 /api/amr/track-traffic): 每台車在等誰、佔著哪些路、狀態文字 */
+export const useTrackTraffic = (range: TrackRange | null) =>
+  useQuery({
+    queryKey: ["track-traffic", range?.from, range?.to],
+    enabled: !!range,
+    queryFn: async () => {
+      const data = (await client.get<TrackTrafficData>("api/amr/track-traffic", { params: range })).data;
+      if (!data?.vehicles || !Array.isArray(data.spans) || !Array.isArray(data.cycles)) throw new Error("unexpected track-traffic response");
+      return data;
+    },
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+    // 舊版後端沒有這支 API: 看不到在等誰就好, 回放照常
+    retry: false,
+  });
