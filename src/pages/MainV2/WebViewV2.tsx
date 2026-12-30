@@ -38,11 +38,33 @@ import styled, { css } from "styled-components";
 import { mq } from "@/styles/responsive";
 import { useTranslation } from "react-i18next";
 import { themeAtom } from "@/theme";
-import { AimOutlined, BorderOutlined, MenuFoldOutlined, MenuUnfoldOutlined, PushpinOutlined, TagOutlined } from "@ant-design/icons";
-import { MapView3dPref, MapViewPref, useMyProfile, useSaveProfile } from "@/api/useProfile";
-import { mapViewModeAtom, MapViewMode, patrolAtom, vehicleLabelsAtom, wallsAtom } from "@/components/Fleet3D/viewMode";
+import {
+  AimOutlined,
+  BorderOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  PushpinOutlined,
+  TagOutlined,
+} from "@ant-design/icons";
+import {
+  MapView3dPref,
+  MapViewPref,
+  useMyProfile,
+  useSaveProfile,
+} from "@/api/useProfile";
+import {
+  mapViewModeAtom,
+  MapViewMode,
+  patrolAtom,
+  vehicleLabelsAtom,
+  wallsAtom,
+} from "@/components/Fleet3D/viewMode";
 import { webglAvailable } from "@/components/Fleet3D/webgl";
-import { RenderQuality, renderQualityAtom, renderQualityPrefAtom } from "@/components/Fleet3D/renderQuality";
+import {
+  RenderQuality,
+  renderQualityAtom,
+  renderQualityPrefAtom,
+} from "@/components/Fleet3D/renderQuality";
 import Fleet3DBoundary from "@/components/Fleet3D/Fleet3DBoundary";
 import {
   isShowAnnotation,
@@ -125,25 +147,44 @@ const MapArea = styled.div`
 
 type BottomView = "car" | "mission" | "dispatch";
 
+const MAP_MIN_HEIGHT = 120;
+
 const BottomPanelSection = styled.div<{ $view: BottomView }>`
+  position: relative;
   min-height: 9rem;
+  height: var(--bottom-panel-height, auto);
+  max-height: min(
+    var(--bottom-panel-height, 60%),
+    calc(100% - ${MAP_MIN_HEIGHT}px)
+  );
+  flex: 0 ${({ $view }) => ($view === "car" ? 0 : 1)} auto;
   display: flex;
   flex-direction: column;
 
-  ${({ $view }) =>
-    $view === "car"
-      ? css`
-          flex: 0 0 auto;
-          /* 詳細模式的車輛卡片很高,不設上限會把地圖整個擠掉 */
-          max-height: 60%;
-        `
-      : css`
-          flex: 0 1 auto;
-          max-height: 60%;
-        `}
-
   ${mq.web} {
     display: none;
+  }
+`;
+
+const BottomPanelResizeHandle = styled.div`
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ns-resize;
+  touch-action: none;
+
+  &::before {
+    content: "";
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--c-border-strong);
   }
 `;
 
@@ -263,6 +304,37 @@ const WebViewV2 = () => {
   const canDispatch = can("mission.dispatch");
   const canSimCars = can("system.sim_cars");
   const [bottomView, setBottomView] = useState<BottomView>("car");
+  const bottomDragRef = useRef<{
+    startY: number;
+    startHeight: number;
+    section: HTMLElement;
+  } | null>(null);
+
+  const handleBottomDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    const section = e.currentTarget.parentElement;
+    if (!section) return;
+    bottomDragRef.current = {
+      startY: e.clientY,
+      startHeight: section.getBoundingClientRect().height,
+      section,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleBottomDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = bottomDragRef.current;
+    if (!drag) return;
+    const next = Math.max(drag.startHeight + (drag.startY - e.clientY), 0);
+    drag.section.style.setProperty("--bottom-panel-height", `${next}px`);
+  };
+
+  const handleBottomDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!bottomDragRef.current) return;
+    bottomDragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
   const [storedViewMode, setViewMode] = useAtom(mapViewModeAtom);
   // 這台電腦畫不了 3D (沒有 WebGL) 就只給 2D, 之前存的 3D 也不理
   const can3d = webglAvailable();
@@ -273,7 +345,8 @@ const WebViewV2 = () => {
   // 3D 畫質: 精緻 / 流暢 (沒選過照顯示卡自動選, 見 Fleet3D/renderQuality.ts)
   const [qualityPref, setQualityPref] = useAtom(renderQualityPrefAtom);
   const quality = useAtomValue(renderQualityAtom);
-  const qualityAutoNote = qualityPref === "auto" ? ` ${t("fleet3d.quality.auto_note")}` : "";
+  const qualityAutoNote =
+    qualityPref === "auto" ? ` ${t("fleet3d.quality.auto_note")}` : "";
   const [showSidebars, setShowSidebars] = useState(true);
   // 點地圖上的點位: 打開「直接移動」(同舊首頁)
   const setOpenDirect = useSetAtom(OpenDirect);
@@ -310,16 +383,32 @@ const WebViewV2 = () => {
     if (layers.pointCloud !== undefined) setShowPointCloud(layers.pointCloud);
     if (layers.annotation !== undefined) setShowAnnotation(layers.annotation);
     if (layers.zones !== undefined) setShowZones(layers.zones);
-  }, [profile, setShowLocation, setShowRoad, setShowPointCloud, setShowAnnotation, setShowZones]);
+  }, [
+    profile,
+    setShowLocation,
+    setShowRoad,
+    setShowPointCloud,
+    setShowAnnotation,
+    setShowZones,
+  ]);
 
   const saveCurrentView = () => {
     const is3d = viewMode === "3d";
-    const view = is3d ? mapApiRef.current?.currentView3d?.() : mapApiRef.current?.currentView();
+    const view = is3d
+      ? mapApiRef.current?.currentView3d?.()
+      : mapApiRef.current?.currentView();
     if (!view) return;
     saveProfile.mutate(
-      { preferences: { map: is3d ? { view3d: view as MapView3dPref } : { view: view as MapViewPref } } },
       {
-        onSuccess: () => void messageApi.success(t("profile.prefs.view_saved_toast")),
+        preferences: {
+          map: is3d
+            ? { view3d: view as MapView3dPref }
+            : { view: view as MapViewPref },
+        },
+      },
+      {
+        onSuccess: () =>
+          void messageApi.success(t("profile.prefs.view_saved_toast")),
         onError: () => void messageApi.error(t("profile.save_failed")),
       },
     );
@@ -379,10 +468,18 @@ const WebViewV2 = () => {
                 {simCarDrop.contextHolder}
                 {viewMode === "3d" ? (
                   <Fleet3DBoundary onUse2d={() => setViewMode("2d")}>
-                    <LiveFleet3D onPointClick={openDirectMove} apiRef={mapApiRef} preferredView={preferredView3d} />
+                    <LiveFleet3D
+                      onPointClick={openDirectMove}
+                      apiRef={mapApiRef}
+                      preferredView={preferredView3d}
+                    />
                   </Fleet3DBoundary>
                 ) : (
-                  <CanvasMap onPointClick={openDirectMove} apiRef={mapApiRef} preferredView={preferredView}>
+                  <CanvasMap
+                    onPointClick={openDirectMove}
+                    apiRef={mapApiRef}
+                    preferredView={preferredView}
+                  >
                     <MainDevices />
                     {showSimulationUi ? <SimCarMarkers /> : null}
                   </CanvasMap>
@@ -409,8 +506,17 @@ const WebViewV2 = () => {
                     onChange={setQualityPref}
                     data-testid="fleet3d-quality"
                     options={[
-                      { value: "high", label: t("fleet3d.quality.high"), tooltip: t("fleet3d.quality.high_tip") + qualityAutoNote },
-                      { value: "low", label: t("fleet3d.quality.low"), tooltip: t("fleet3d.quality.low_tip") + qualityAutoNote },
+                      {
+                        value: "high",
+                        label: t("fleet3d.quality.high"),
+                        tooltip:
+                          t("fleet3d.quality.high_tip") + qualityAutoNote,
+                      },
+                      {
+                        value: "low",
+                        label: t("fleet3d.quality.low"),
+                        tooltip: t("fleet3d.quality.low_tip") + qualityAutoNote,
+                      },
                     ]}
                   />
                 )}
@@ -467,7 +573,9 @@ const WebViewV2 = () => {
                 <OpenPerformanceBtn top="68px" left="16px" />
                 <PerformancePanel top="64px" right="16px" />
                 {/* 模擬車輛: 取代舊的 /simulate 頁; 開始 / 停止模擬還是 Header 的按鈕 */}
-                {showSimulationUi && canSimCars ? <SimCarPanel top="120px" left="16px" /> : null}
+                {showSimulationUi && canSimCars ? (
+                  <SimCarPanel top="120px" left="16px" />
+                ) : null}
                 {/* Advantech 4000: 只有 HAS_MIR 才有; 接在模擬車輛下面, 沒有模擬車輛就往上補位 */}
                 {configFlags?.hasMir ? (
                   <AdvantechStatusPanel
@@ -487,13 +595,21 @@ const WebViewV2 = () => {
                 )}
                 <ToggleSidebarBtn
                   type="primary"
-                  icon={showSidebars ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+                  icon={
+                    showSidebars ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />
+                  }
                   onClick={() => setShowSidebars(!showSidebars)}
                 />
                 <DirectMove></DirectMove>
               </MapOverlay>
 
               <BottomPanelSection $view={bottomView}>
+                <BottomPanelResizeHandle
+                  onPointerDown={handleBottomDragStart}
+                  onPointerMove={handleBottomDragMove}
+                  onPointerUp={handleBottomDragEnd}
+                  onPointerCancel={handleBottomDragEnd}
+                />
                 <BottomPanelTabs $isDark={isDark}>
                   <Segmented<BottomView>
                     block
@@ -507,7 +623,12 @@ const WebViewV2 = () => {
                       { label: t("utils.missions"), value: "mission" },
                       // 功能權限: 沒有「派發任務」不給派發分頁
                       ...(canDispatch
-                        ? [{ label: t("main.card_name.mission"), value: "dispatch" as const }]
+                        ? [
+                            {
+                              label: t("main.card_name.mission"),
+                              value: "dispatch" as const,
+                            },
+                          ]
                         : []),
                     ]}
                   />
