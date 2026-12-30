@@ -20,6 +20,7 @@ import { trafficWaits$, type TrafficWait } from "@/sockets/useTrafficWaits";
 export type AmrLive = {
   pose: { x: number; y: number; yaw: number } | null;
   isOverdue: boolean;
+  /** 工作暫停: 車回報的 warning 有 1003 交管暫停中 (socket 的 isTrafficPaused, 同 useIsPause) */
   isPause: boolean;
   hasCargo: boolean;
   /** 翻譯過的 rosStatus, 跟舊地圖的提示文字一樣 */
@@ -129,8 +130,8 @@ export const createLiveStore = (): LiveStore => {
         state.amrs.set(info.amrId, {
           pose,
           isOverdue: info.isOverdue || false,
-          // 沒送 isPause 的訊息不改它 (同 useIsPause)
-          isPause: info.isPause ?? prev?.isPause ?? false,
+          // 看車回報的 1003 (isTrafficPaused), 不是送出去的暫停指令 (isPause); 沒送的訊息不改它 (同 useIsPause)
+          isPause: info.isTrafficPaused ?? prev?.isPause ?? false,
           hasCargo: info.hasCargo || false,
           status: rosStatus ? `${translate("normal", String(rosStatus))}` : "",
           rawStatus: rosStatus ? String(rosStatus) : "",

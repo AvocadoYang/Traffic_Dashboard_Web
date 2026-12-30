@@ -41,18 +41,17 @@ const PlayTimeFrames: FC<{ store: ReturnType<typeof useStore> }> = ({ store }) =
 
 /**
  * 錄影時 (replayRecorder): 每畫完一幀複製一份給錄影。WebGL 畫布只有剛畫完那一刻讀得到,
- * 所以由這裡接手畫 (priority 1 的 useFrame 會讓 R3F 不自己畫), 畫完馬上複製
+ * 所以排在 Scene3D 畫畫面 (priority 1) 之後 (priority 2), 畫完馬上複製
  */
 const RecordFrames: FC<{ target: HTMLCanvasElement }> = ({ target }) => {
-  useFrame(({ gl, scene, camera }) => {
-    gl.render(scene, camera);
+  useFrame(({ gl }) => {
     const src = gl.domElement;
     if (target.width !== src.width || target.height !== src.height) {
       target.width = src.width;
       target.height = src.height;
     }
     target.getContext("2d")?.drawImage(src, 0, 0);
-  }, 1);
+  }, 2);
   return null;
 };
 

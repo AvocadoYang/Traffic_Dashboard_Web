@@ -261,6 +261,8 @@ const schema = () =>
         .nullable()
         .default(null),
       isPause: z.boolean().optional(),
+      // 車回報的 warning 有 1003 交管暫停中 (後端 FleetAgent 算的)
+      isTrafficPaused: z.boolean().optional(),
       rosStatus: z.string().optional(),
       arriveInit: z.boolean().optional().default(false),
       isPosAccurate: z.boolean().optional(),
@@ -762,10 +764,12 @@ export const usePosIsAccurate = (amrId: string) => {
   return { isPosAccurate };
 };
 
+/**
+ * 工作暫停燈: 看車自己回報的 error_info 有沒有 1003 交管暫停中 (後端的 isTrafficPaused, 跟 agvui 一樣),
+ * 不是看 isPause (那是「最後送出去的暫停指令」, 車沒收到 / 後端重啟都會跟實際對不上)。
+ */
 export const useIsPause = (amrId: string) => {
-  const [isPosAccurate, setIsPoseAccurate] = useState<boolean | undefined>(
-    undefined,
-  );
+  const [isPause, setIsPause] = useState<boolean | undefined>(undefined);
   useEffect(() => {
     const profile$ = profiles$.pipe(
       map((p) => p.find((x) => x.amrId === amrId)),
@@ -774,18 +778,18 @@ export const useIsPause = (amrId: string) => {
     );
     const isAccurate$ = profile$
       .pipe(
-        map((info) => info.isPause),
+        map((info) => info.isTrafficPaused),
         filter((info) => info !== undefined),
         distinctUntilChanged(),
       )
-      .subscribe((isAccurate) => setIsPoseAccurate(isAccurate));
+      .subscribe((paused) => setIsPause(paused));
 
     return () => {
       isAccurate$.unsubscribe();
     };
   }, [amrId]);
 
-  return { isPause: isPosAccurate };
+  return { isPause };
 };
 
 export const useYaw = (amrId: string) => {

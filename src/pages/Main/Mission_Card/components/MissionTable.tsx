@@ -15,7 +15,10 @@ import {
   Tooltip,
   Tag,
   Checkbox,
+  message,
 } from "antd";
+import { errorHandler } from "@/utils/utils";
+import { ErrorResponse } from "@/utils/globalType";
 import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styled, { css, keyframes } from "styled-components";
@@ -393,6 +396,7 @@ const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
   const [selectInfo, setSelectInfo] = useState<MissionInfo[]>([]);
   const live = useMissions();
   const missions = replay ? replay.missions : live.missions;
+  const [messageApi, contextHolder] = message.useMessage();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 767);
   const [, setWindowHeight] = useState(window.innerHeight);
   const [isOpenMissionHistory, setIsOpenMissionHistory] = useState(false);
@@ -491,6 +495,19 @@ const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
         ) {
           return (
             <Tooltip title={<I18nCancelReason reason={record.cancelReason} />}>
+              <StatusBadge
+                $tone={STATUS_TONE[record.status ?? -1] ?? "warning"}
+                $isDark={isDark}
+              >
+                {stripEmoji(String(status))}
+              </StatusBadge>
+            </Tooltip>
+          );
+        }
+
+        if (record.forkLocked) {
+          return (
+            <Tooltip title={t("utils.fork_locked")}>
               <StatusBadge
                 $tone={STATUS_TONE[record.status ?? -1] ?? "warning"}
                 $isDark={isDark}
@@ -681,7 +698,8 @@ const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
       setSelectedRowKeys(selectedRowKey);
     },
     getCheckboxProps: (record: MissionInfo) => ({
-      disabled: record.amrId === "Disabled User",
+      // 取放貨中不能刪, 做完這一步才放開
+      disabled: record.amrId === "Disabled User" || !!record.forkLocked,
     }),
   };
 
@@ -698,6 +716,12 @@ const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
     onSuccess: () => {
       setSelectedRowKeys([]);
       setSelectInfo([]);
+    },
+    // 423 = 有任務正在取放貨沒刪 (其他勾的照刪), 顯示是哪幾筆
+    onError: (e: ErrorResponse) => {
+      setSelectedRowKeys([]);
+      setSelectInfo([]);
+      errorHandler(e, messageApi);
     },
   });
 
@@ -739,6 +763,7 @@ const MissionTable = ({ replay }: { replay?: MissionTableReplay }) => {
         },
       }}
     >
+      {contextHolder}
       {!replay && (
       <MissionHistory
         isOpenMissionHistory={isOpenMissionHistory}

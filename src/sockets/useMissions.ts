@@ -71,6 +71,8 @@ const schema = () =>
         etaFinishAt: z.number().optional(),
         etaStartAt: z.number().optional(),
         etaApprox: z.boolean().optional(),
+        /** 車正在站點取放貨, 不能刪 */
+        forkLocked: z.boolean().optional(),
       }),
     ),
   });
@@ -213,6 +215,8 @@ export type MissionInfo = {
   order: number;
   /** 後端的 MissionStatus 數字; missionStatus 是給畫面顯示的文字 */
   status?: MissionStatus;
+  /** 車正在站點取放貨, 不能刪 (後端也會擋) */
+  forkLocked?: boolean;
 } & EtaFields;
 
 export type Additional_Mission_Info = {

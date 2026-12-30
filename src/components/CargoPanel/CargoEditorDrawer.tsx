@@ -175,6 +175,11 @@ const CargoEditorDrawer: FC<{
     setSyncingFrom(null);
   }, [resetKey]);
 
+  // 編輯到一半變成唯讀 (例如任務開始用這個儲位) 就回到清單
+  useEffect(() => {
+    if (readOnly) setView({ mode: "list" });
+  }, [readOnly]);
+
   const signature = cargo ? cargoSignature(cargo) : "";
   useEffect(() => {
     if (syncingFrom === null) return;
@@ -348,7 +353,13 @@ const CargoEditorDrawer: FC<{
           const ok = await run(
             (l) =>
               editingId
-                ? withEdited(l, editingId, formatId, metadata)
+                ? withEdited(
+                    l,
+                    editingId,
+                    formatId,
+                    metadata,
+                    formats.find((f) => f.id === formatId)?.unique_key,
+                  )
                 : withAdded(l, formatId, metadata),
             "cargo_panel.saved",
           );

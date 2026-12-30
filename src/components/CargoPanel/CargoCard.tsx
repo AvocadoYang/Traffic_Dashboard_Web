@@ -132,10 +132,19 @@ const CargoCard: FC<{
   const { t } = useTranslation();
   const format = formats.find((f) => f.id === cargo.customCargoMetadataId);
   const metadata = parseMetadata(cargo);
+  // 貨剛搬到車上時後端可能還沒補 customId,編號就從 metadata 的唯一鍵取
+  const uniqueValue = format?.unique_key
+    ? metadata[format.unique_key]
+    : undefined;
+  const fallbackId =
+    uniqueValue === undefined || uniqueValue === null || uniqueValue === ""
+      ? undefined
+      : String(uniqueValue);
   const summary = Object.entries(metadata)
     .filter(([key]) => key !== format?.unique_key)
     .slice(0, MAX_SUMMARY_FIELDS);
-  const title = cargo.customId || t("cargo_panel.untitled");
+  const title =
+    cargo.customId || fallbackId || t("cargo_panel.untitled");
 
   return (
     <Card $highlight={!!badge}>

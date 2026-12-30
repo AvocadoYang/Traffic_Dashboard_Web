@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import client from "@/api/axiosClient";
 import useCargoInfo from "@/sockets/useCargoInfo";
 import useConveyorSocket from "@/sockets/useConveyorSocket";
@@ -169,3 +169,24 @@ export const useSaveCargo = (
       });
     },
   });
+
+/**
+ * 儲位這一層正在被哪些任務使用 (還沒結束、取放貨地點有這一層)。
+ * 有的話不能編輯貨物,後端也會擋 (409)。取完貨 booker 就清了但任務還在跑,所以要問後端。
+ */
+export const useStorageMissions = (target: CargoPanelTarget | null) => {
+  const isStorage = target?.type === "STORAGE";
+  const { data } = useQuery({
+    queryKey: ["storage-missions", target?.locationId, target?.level ?? 0],
+    queryFn: async () => {
+      const res = await client.get<{ missionIds: string[] }>(
+        "/api/setting/storage-missions",
+        { params: { locationId: target?.locationId, level: target?.level ?? 0 } },
+      );
+      return res.data.missionIds;
+    },
+    enabled: isStorage,
+    refetchInterval: 2000,
+  });
+  return isStorage ? (data ?? []) : [];
+};
