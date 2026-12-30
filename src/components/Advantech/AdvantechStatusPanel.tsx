@@ -1,9 +1,10 @@
 import { FC, useEffect, useMemo, useState } from "react";
-import { Button, Empty, Select, Tooltip, message } from "antd";
+import { Alert, Button, Empty, Select, Tooltip, message } from "antd";
 import {
   CloseOutlined,
   DisconnectOutlined,
   StopOutlined,
+  WarningFilled,
 } from "@ant-design/icons";
 import { useMutation } from "@tanstack/react-query";
 import { useAtom, useSetAtom } from "jotai";
@@ -17,6 +18,7 @@ import {
   StateTone,
   describeConditions,
   evaluateGroup,
+  signalValue,
   useAdvantechGroups,
   useAdvantechIoSocket,
   useAdvantechIoStatus,
@@ -55,7 +57,19 @@ const dotTone = (r: GroupStatusResult): StateTone | null =>
       ? r.active[0].tone
       : null;
 
-const Btn = styled.div<{ $top: string; $left: string; $active: boolean }>`
+/** 專屬模式警告的黃色 */
+const WARNING_COLOR = "#fabe19";
+
+const borderBlink = keyframes`
+  50% { border-color: transparent; }
+`;
+
+const Btn = styled.div<{
+  $top: string;
+  $left: string;
+  $active: boolean;
+  $warning: boolean;
+}>`
   position: absolute;
   z-index: 5;
   top: ${({ $top }) => $top};
@@ -91,6 +105,26 @@ const Btn = styled.div<{ $top: string; $left: string; $active: boolean }>`
     height: 22px;
     fill: currentColor;
   }
+
+  ${({ $warning, $active }) =>
+    $warning &&
+    css`
+      &,
+      &:hover {
+        border: 4px solid ${WARNING_COLOR};
+      }
+      animation: ${
+        $active
+          ? "none"
+          : css`
+              ${borderBlink} 1s ease-in-out infinite
+            `
+      };
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    `}
 `;
 
 /** 按鈕右上角的小燈: 不打開面板也看得到上次選的群組有沒有狀態成立 */
@@ -103,6 +137,32 @@ const BtnDot = styled.span<{ $color: string }>`
   border-radius: 50%;
   background: ${({ $color }) => $color};
   box-shadow: 0 0 0 2px var(--c-bg);
+`;
+
+const iconBlink = keyframes`
+  50% { opacity: 0; }
+`;
+
+const BtnWarning = styled(WarningFilled)<{ $blink: boolean }>`
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  color: ${WARNING_COLOR};
+  ${({ $blink }) =>
+    $blink &&
+    css`
+      animation: ${iconBlink} 1s ease-in-out infinite;
+    `}
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  /* 蓋過 Btn 的 svg 22px */
+  && svg {
+    width: 14px;
+    height: 14px;
+  }
 `;
 
 const Panel = styled.div<{ $top: string; $left: string }>`
@@ -267,6 +327,28 @@ const ActionGrid = styled.div`
   }
 `;
 
+const ExclusiveAlert = styled(Alert)`
+  && {
+    align-items: center;
+    padding: 12px;
+    border: 2px solid ${WARNING_COLOR};
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  && .ant-alert-icon {
+    font-size: 24px;
+    color: ${WARNING_COLOR};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &&,
+    && .ant-alert-icon {
+      animation: none;
+    }
+  }
+`;
+
 /** 緊急按鈕: 不管選哪個群組都在最上面 */
 const Emergency = styled.div`
   && .ant-btn {
@@ -313,6 +395,12 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
     ? evaluateGroup(group, status)
     : { kind: "loading" };
   const dot = dotTone(result);
+  // 電梯已進入專屬模式: 第一個群組 (現場只有電梯) 的第一台 DI0 和 DI1 都 ON; 模組離線 / 還沒讀到就不亮
+  const exclusiveId = groups?.[0]?.modules[0]?.id;
+  const warning =
+    !!exclusiveId &&
+    signalValue(status, exclusiveId, "di", 0) === true &&
+    signalValue(status, exclusiveId, "di", 1) === true;
   const states = group?.states ?? [];
   const buttons = group?.buttons ?? [];
 
@@ -489,6 +577,7 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
           $top={top}
           $left={left}
           $active={open}
+          $warning={warning}
           onClick={toggle}
           role="button"
           aria-pressed={open}
@@ -499,6 +588,7 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
             <path d="M6,4H18V5H21V7H18V9H21V11H18V13H21V15H18V17H21V19H18V20H6V19H3V17H6V15H3V13H6V11H3V9H6V7H3V5H6V4M11,15V18H12V15H11M13,15V18H14V15H13M15,15V18H16V15H15Z" />
           </svg>
           {dot && <BtnDot $color={toneSolid(dot)} />}
+          {warning && <BtnWarning $blink={!open} aria-hidden />}
         </Btn>
       </Tooltip>
 
@@ -514,6 +604,15 @@ const AdvantechStatusPanel: FC<{ top?: string; left?: string }> = ({
               aria-label={t("utils.close")}
             />
           </Head>
+
+          {warning && (
+            <ExclusiveAlert
+              type="warning"
+              showIcon
+              icon={<WarningFilled />}
+              title={t("advantech.exclusive_active")}
+            />
+          )}
 
           <Emergency>
             <Tooltip

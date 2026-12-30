@@ -6438,6 +6438,7 @@
       "no_active": "Nothing triggered",
       "no_active_hint": "None of the signal combinations you set up are on right now."
     },
+    "exclusive_active": "The elevator is in exclusive mode",
     "exit_exclusive": {
       "label": "Exit exclusive mode",
       "hint": "Queues the MiR mission \"退出專屬模式\" at top priority on an online AMR, preferring one whose MiR status is Ready",
