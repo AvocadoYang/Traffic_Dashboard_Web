@@ -129,7 +129,8 @@ const SyncDataPanel: FC = () => {
 
     // 取回點位時,MiR 回來的 map_id 若不在 QAMS 裡,後端會拿 currentMapId 當退路;
     // 沒帶的話那些點位會被整批略過,所以這裡先擋下來。
-    if (syncType === "retrieve_location") {
+    // 推送點位則是只推目前選取的地圖,沒帶的話後端會推全部地圖,一樣先擋。
+    if (syncType === "retrieve_location" || syncType === "location") {
       if (!currentMapId) {
         void messageApi.error(t("map_manager.no_map_selected"));
         return;

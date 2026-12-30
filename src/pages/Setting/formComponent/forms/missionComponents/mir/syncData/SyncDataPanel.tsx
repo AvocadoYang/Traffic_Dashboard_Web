@@ -284,7 +284,7 @@ const SyncDataPanel: FC<{
 
     const url = SYNC_TYPE_URL[syncType] ?? DEFAULT_SYNC_URL;
 
-    if (syncType === "retrieve_location") {
+    if (syncType === "retrieve_location" || syncType === "location") {
       if (!currentMapId) {
         void messageApi.error(t("map_manager.no_map_selected"));
         return;
